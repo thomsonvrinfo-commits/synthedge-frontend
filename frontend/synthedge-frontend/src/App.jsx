@@ -10,7 +10,7 @@ import { ModeProvider } from '@/lib/ModeContext';
 import { ThemeProvider } from '@/lib/ThemeContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ProtectedRoute from '@/components/ProtectedRoute';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import { initUserTrial } from '@/api/auth';
 import { getMyProfileAsList } from '@/api/profile';
 
@@ -19,17 +19,17 @@ import Register from '@/pages/Register';
 import ForgotPassword from '@/pages/ForgotPassword';
 import ResetPassword from '@/pages/ResetPassword';
 import Dashboard from '@/pages/Dashboard';
-import Journal from '@/pages/Journal';
-import Backtest from '@/pages/Backtest';
-import ReplayHub from '@/pages/ReplayHub';
-import Assistant from '@/pages/Assistant';
-import Coach from '@/pages/Coach';
-import Settings from '@/pages/Settings';
-import Upgrade from '@/pages/Upgrade';
+const Journal = lazy(() => import('@/pages/Journal'));
+const Backtest = lazy(() => import('@/pages/Backtest'));
+const ReplayHub = lazy(() => import('@/pages/ReplayHub'));
+const Assistant = lazy(() => import('@/pages/Assistant'));
+const Coach = lazy(() => import('@/pages/Coach'));
+const Settings = lazy(() => import('@/pages/Settings'));
+const Upgrade = lazy(() => import('@/pages/Upgrade'));
 import Onboarding from '@/pages/Onboarding';
-import PaynowCheckout from '@/pages/PaynowCheckout';
-import Performance from '@/pages/Performance';
-import Pricing from '@/pages/Pricing';
+const PaynowCheckout = lazy(() => import('@/pages/PaynowCheckout'));
+const Performance = lazy(() => import('@/pages/Performance'));
+const Pricing = lazy(() => import('@/pages/Pricing'));
 import AppLayout from '@/components/layout/AppLayout';
 
 
@@ -109,7 +109,10 @@ const AuthenticatedApp = () => {
     );
   }
 
+  // Heavy screens (Backtest/chart engine, Journal, Coach, Settings …) are loaded on demand instead of
+  // all being downloaded before the first paint — much faster on mobile data.
   return (
+    <Suspense fallback={<div className="fixed inset-0 flex items-center justify-center bg-background"><div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin"></div></div>}>
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
@@ -132,6 +135,7 @@ const AuthenticatedApp = () => {
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>
+    </Suspense>
   );
 };
 

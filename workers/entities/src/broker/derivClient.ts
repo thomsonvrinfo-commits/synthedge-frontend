@@ -43,7 +43,14 @@ export interface DerivClient {
   fetchProfitTable(token: string, sinceSec: number, untilSec: number): Promise<DerivTransaction[]>;
 }
 
-const DERIV_WS_URL = "https://ws.derivws.com/websockets/v3?app_id=1089&l=EN";
+// 1089 is Deriv's shared PUBLIC DEMO app id — fine for local testing, not for a commercial product.
+// Register your own app at https://api.deriv.com and set DERIV_APP_ID (wrangler.toml [vars]) so
+// your users' connections run under your app. Falls back to the demo id if unset.
+let derivAppId = "1089";
+export function configureDerivAppId(id?: string): void {
+  if (id && /^\d+$/.test(id)) derivAppId = id;
+}
+const derivWsUrl = () => `https://ws.derivws.com/websockets/v3?app_id=${derivAppId}&l=EN`;
 const REQUEST_TIMEOUT_MS = 20000;
 
 interface DerivMessage {
@@ -68,7 +75,7 @@ function derivRoundTrip(token: string, request: Record<string, unknown> | null):
       finish(() => reject(new Error("Deriv request timed out")));
     }, REQUEST_TIMEOUT_MS);
 
-    fetch(DERIV_WS_URL, { headers: { Upgrade: "websocket" } })
+    fetch(derivWsUrl(), { headers: { Upgrade: "websocket" } })
       .then((resp) => {
         const ws = resp.webSocket;
         if (!ws) {

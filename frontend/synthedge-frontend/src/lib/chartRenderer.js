@@ -468,7 +468,7 @@ export function renderReplayTradesLayer(ctx, transform, replayTrades) {
 function _drawReplayTrade(ctx, transform, trade) {
   // Replay trade state overlay — uses same compact bounds as position object
   const { priceToY, absToX } = transform;
-  const colors = _tradeStateColor(trade.state);
+  const colors = _tradeStateColor(trade.state, trade.result);
   const isLong = trade.direction === "Buy";
   const dec    = priceDecimals(trade.entry);
 
@@ -533,7 +533,10 @@ function _drawReplayTrade(ctx, transform, trade) {
 }
 
 // Inline trade state colors
-function _tradeStateColor(state) {
+function _tradeStateColor(state, result) {
+  // Colour by the real outcome: a stop that closed in profit is a win, at entry is neutral.
+  if (state === "sl_hit" && result === "Win") state = "tp_hit";
+  else if ((state === "sl_hit" || state === "tp_hit") && result === "Breakeven") state = "waiting";
   switch (state) {
     case "active":  return { entry: "hsla(217,91%,65%,0.95)", tp: "hsla(142,71%,50%,0.9)", sl: "hsla(0,72%,55%,0.9)",  fill: "hsla(217,91%,60%,0.08)" };
     case "tp_hit":  return { entry: "hsla(142,71%,55%,0.9)",  tp: "hsla(142,71%,60%,0.9)", sl: "hsla(142,55%,40%,0.5)", fill: "hsla(142,71%,45%,0.12)" };

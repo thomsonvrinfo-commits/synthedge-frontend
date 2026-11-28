@@ -65,7 +65,7 @@ export default function Onboarding({ onComplete }) {
           </div>
           <div>
             <h1 className="text-lg font-bold tracking-tight">SynthEdge</h1>
-            <p className="text-[10px] text-muted-foreground font-mono uppercase tracking-widest">Trader Development Platform</p>
+            <p className="text-[11px] text-muted-foreground font-mono uppercase tracking-widest">Trader Development Platform</p>
           </div>
         </div>
 
@@ -124,7 +124,7 @@ export default function Onboarding({ onComplete }) {
                     <span className="text-xl flex-shrink-0 mt-0.5">{opt.icon}</span>
                     <div>
                       <p className={cn("text-xs font-semibold", active ? "text-primary" : "text-foreground")}>{opt.id}</p>
-                      <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{opt.description}</p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5 leading-tight">{opt.description}</p>
                     </div>
                   </button>
                 );

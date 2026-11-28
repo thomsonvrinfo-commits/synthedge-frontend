@@ -30,7 +30,7 @@ export default function IndicatorMenu({ activeIds, onChange }) {
         <BarChart2 className="w-3.5 h-3.5" />
         <span className="hidden sm:inline">Indicators</span>
         {activeIds.length > 0 && (
-          <span className="bg-primary/20 text-primary px-1 rounded text-[10px]">{activeIds.length}</span>
+          <span className="bg-primary/20 text-primary px-1 rounded text-[11px]">{activeIds.length}</span>
         )}
         <ChevronDown className={cn("w-3 h-3 transition-transform", open && "rotate-180")} />
       </button>
@@ -44,7 +44,7 @@ export default function IndicatorMenu({ activeIds, onChange }) {
               if (!items.length) return null;
               return (
                 <div key={cat} className="mb-3 last:mb-0">
-                  <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider px-1 mb-1">
+                  <p className="text-[11px] text-muted-foreground font-semibold uppercase tracking-wider px-1 mb-1">
                     {cat}
                   </p>
                   {items.map(ind => (

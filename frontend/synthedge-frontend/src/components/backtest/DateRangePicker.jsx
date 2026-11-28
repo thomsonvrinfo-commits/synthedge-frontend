@@ -28,7 +28,7 @@ export default function DateRangePicker({ onApply, disabled }) {
       </button>
 
       {open && (
-        <div className="absolute top-full mt-2 left-0 z-30 bg-card border border-border rounded-xl shadow-xl p-3 w-64 space-y-2">
+        <div className="absolute top-full mt-2 left-0 z-30 bg-card border border-border rounded-xl shadow-xl p-3 w-[min(16rem,calc(100vw-1rem))] space-y-2">
           <div>
             <label className="text-[11px] text-muted-foreground block mb-1">From</label>
             <input
@@ -53,7 +53,7 @@ export default function DateRangePicker({ onApply, disabled }) {
           >
             Load Range
           </button>
-          <p className="text-[10px] text-muted-foreground leading-snug">
+          <p className="text-[11px] text-muted-foreground leading-snug">
             Large ranges on low timeframes (M1/M5) may be capped — switch to H4/D1 for multi-year views.
           </p>
         </div>

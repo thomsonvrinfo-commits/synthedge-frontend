@@ -1,5 +1,7 @@
+import { formatPrice } from "@/lib/formatPrice";
+import { realizedROf } from "@/lib/tradeMetrics";
 import React, { useState } from "react";
-import { MoreHorizontal, Edit2, Trash2, Eye, CheckCircle2, XCircle, Clock, TrendingUp, Image, Square, CheckSquare } from "lucide-react";
+import { MoreHorizontal, Edit2, Trash2, Eye, XCircle, Image, Square, CheckSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 
@@ -32,7 +34,8 @@ export default function TradeRowCard({ trade, onEdit, onDelete, onView, selected
   const isLoss = trade.result === "Loss";
   const isBE = trade.result === "Breakeven";
   const pl = trade.pl ?? trade.profit_loss;
-  const rr = trade.rr ?? trade.risk_reward_ratio;
+  // What the trade actually produced, not the planned reward:risk (a LOSS used to show "+5.56R").
+  const rr = realizedROf(trade);
   const planFollowed = !trade.rule_violations?.length;
   const emotion = trade.emotional_state;
   const isLive = trade.source !== "backtest";
@@ -51,7 +54,7 @@ export default function TradeRowCard({ trade, onEdit, onDelete, onView, selected
         <div className="flex items-center gap-2 flex-wrap">
           {/* Result badge */}
           <span className={cn(
-            "text-[10px] font-bold px-2 py-0.5 rounded-md",
+            "text-[11px] font-bold px-2 py-0.5 rounded-md",
             isWin ? "bg-emerald-500/15 text-emerald-500" : isLoss ? "bg-destructive/15 text-destructive" : "bg-warning/15 text-warning"
           )}>
             {trade.result?.toUpperCase() || "—"}
@@ -63,26 +66,26 @@ export default function TradeRowCard({ trade, onEdit, onDelete, onView, selected
           {/* RR */}
           {rr != null && (
             <span className={cn("text-xs font-semibold font-mono", isWin ? "text-emerald-500/80" : isLoss ? "text-destructive/80" : "text-muted-foreground")}>
-              {rr >= 0 ? "+" : ""}{rr}R
+              {rr > 0 ? "+" : ""}{Number(rr.toFixed(2))}R
             </span>
           )}
         </div>
         <div className="flex items-center gap-2">
           {/* Select checkbox */}
           {onSelect && (
-            <button onClick={e => { e.stopPropagation(); onSelect(); }} className="opacity-0 group-hover:opacity-100 transition-opacity">
+            <button onClick={e => { e.stopPropagation(); onSelect(); }} className="opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity">
               {selected ? <CheckSquare className="w-4 h-4 text-primary" /> : <Square className="w-4 h-4 text-muted-foreground" />}
             </button>
           )}
           {/* Time */}
-          <span className="text-[10px] text-muted-foreground font-mono">
+          <span className="text-[11px] text-muted-foreground font-mono">
             {trade.trade_date ? format(new Date(trade.trade_date), "hh:mm a") : ""}
           </span>
 
           {/* Menu */}
           <div className="relative" onClick={e => e.stopPropagation()}>
             <button onClick={() => setMenuOpen(!menuOpen)}
-              className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-secondary transition-colors opacity-0 group-hover:opacity-100">
+              className="w-9 h-9 md:w-7 md:h-7 rounded-lg flex items-center justify-center hover:bg-secondary transition-colors opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100">
               <MoreHorizontal className="w-4 h-4 text-muted-foreground" />
             </button>
             {menuOpen && (
@@ -112,26 +115,26 @@ export default function TradeRowCard({ trade, onEdit, onDelete, onView, selected
           {symbolShort(trade.symbol || trade.synthetic_index)}
         </span>
         {/* Direction */}
-        <span className={cn("text-[10px] font-bold px-2 py-0.5 rounded-md",
+        <span className={cn("text-[11px] font-bold px-2 py-0.5 rounded-md",
           trade.direction === "Buy" ? "bg-emerald-500/15 text-emerald-500" : "bg-destructive/15 text-destructive"
         )}>
           {trade.direction?.toUpperCase()}
         </span>
         {/* Setup */}
         {(trade.setup || trade.strategy) && (
-          <span className="text-[10px] px-2 py-0.5 rounded-md bg-primary/10 text-primary font-semibold border border-primary/20">
+          <span className="text-[11px] px-2 py-0.5 rounded-md bg-primary/10 text-primary font-semibold border border-primary/20">
             {trade.setup || trade.strategy}
           </span>
         )}
         {/* Session */}
         {trade.session && (
-          <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+          <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
             {SESSION_ICONS[trade.session] || "📍"} {trade.session}
           </span>
         )}
         {/* Date */}
         {trade.trade_date && (
-          <span className="text-[10px] text-muted-foreground ml-auto">
+          <span className="text-[11px] text-muted-foreground ml-auto">
             {format(new Date(trade.trade_date), "MMM d, yyyy")}
           </span>
         )}
@@ -139,37 +142,33 @@ export default function TradeRowCard({ trade, onEdit, onDelete, onView, selected
 
       {/* Price levels */}
       {(trade.entry_price || trade.stop_loss || trade.take_profit) && (
-        <div className="flex items-center gap-3 text-[10px]">
-          {trade.entry_price && <span className="text-muted-foreground">Entry <span className="font-mono text-foreground">{trade.entry_price}</span></span>}
-          {trade.stop_loss && <span className="text-muted-foreground">SL <span className="font-mono text-destructive">{trade.stop_loss}</span></span>}
-          {trade.take_profit && <span className="text-muted-foreground">TP <span className="font-mono text-emerald-500">{trade.take_profit}</span></span>}
+        <div className="hidden sm:flex items-center gap-3 text-[11px]">
+          {trade.entry_price && <span className="text-muted-foreground">Entry <span className="font-mono text-foreground">{formatPrice(trade.entry_price, trade.symbol)}</span></span>}
+          {trade.stop_loss && <span className="text-muted-foreground">SL <span className="font-mono text-destructive">{formatPrice(trade.stop_loss, trade.symbol)}</span></span>}
+          {trade.take_profit && <span className="text-muted-foreground">TP <span className="font-mono text-emerald-500">{formatPrice(trade.take_profit, trade.symbol)}</span></span>}
         </div>
       )}
 
-      {/* Bottom: psychology + plan adherence */}
-      <div className="flex items-center gap-3 pt-1 border-t border-border/40">
-        {emotion && (
-          <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
-            {EMOTION_ICONS[emotion] || "😐"} {emotion}
-          </span>
-        )}
-        <span className={cn("flex items-center gap-1 text-[11px]", planFollowed ? "text-emerald-500" : "text-destructive")}>
-          {planFollowed
-            ? <><CheckCircle2 className="w-3.5 h-3.5" /> Plan Followed</>
-            : <><XCircle className="w-3.5 h-3.5" /> Plan Not Followed</>
-          }
-        </span>
-        {trade.risk_reward_ratio && (
-          <span className="flex items-center gap-0.5 text-[10px] text-muted-foreground ml-auto">
-            <TrendingUp className="w-3 h-3" /> {trade.risk_reward_ratio}R
-          </span>
-        )}
-        {trade.screenshot_before && (
-          <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
-            <Image className="w-3 h-3" /> 1
-          </span>
-        )}
-      </div>
+      {/* Bottom row only when there is something worth saying */}
+      {(emotion || !planFollowed || trade.screenshot_before) && (
+        <div className="flex items-center gap-3 pt-1 border-t border-border/40">
+          {emotion && (
+            <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+              {EMOTION_ICONS[emotion] || "😐"} {emotion}
+            </span>
+          )}
+          {!planFollowed && (
+            <span className="flex items-center gap-1 text-[11px] text-destructive">
+              <XCircle className="w-3.5 h-3.5" /> Rule broken
+            </span>
+          )}
+          {trade.screenshot_before && (
+            <span className="flex items-center gap-1 text-[11px] text-muted-foreground ml-auto">
+              <Image className="w-3 h-3" /> 1
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }

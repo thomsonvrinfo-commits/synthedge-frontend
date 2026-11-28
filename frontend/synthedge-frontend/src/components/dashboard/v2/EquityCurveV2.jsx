@@ -171,7 +171,7 @@ export default function EquityCurveV2({ trades = [], mode = "live" }) {
             <span className="text-xs">📉</span>
           </div>
           <div>
-            <p className="text-[9px] text-muted-foreground">Max Drawdown</p>
+            <p className="text-[10px] text-muted-foreground">Max Drawdown</p>
             <p className="text-xs font-bold text-destructive">-${maxDD.toFixed(2)}</p>
           </div>
         </div>
@@ -180,9 +180,9 @@ export default function EquityCurveV2({ trades = [], mode = "live" }) {
             <span className="text-xs">📊</span>
           </div>
           <div>
-            <p className="text-[9px] text-muted-foreground">Total Trades</p>
+            <p className="text-[10px] text-muted-foreground">Total Trades</p>
             <p className="text-xs font-bold text-primary">{thisMonth.length}</p>
-            <p className="text-[9px] text-muted-foreground">This month</p>
+            <p className="text-[10px] text-muted-foreground">This month</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -190,14 +190,14 @@ export default function EquityCurveV2({ trades = [], mode = "live" }) {
             <span className="text-xs">🎯</span>
           </div>
           <div>
-            <p className="text-[9px] text-muted-foreground">Win Rate</p>
+            <p className="text-[10px] text-muted-foreground">Win Rate</p>
             <p className="text-xs font-bold text-purple-500">{thisMonthWR}%</p>
-            <p className="text-[9px] text-muted-foreground">This month</p>
+            <p className="text-[10px] text-muted-foreground">This month</p>
           </div>
         </div>
       </div>
 
-      <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+      <div className="flex items-center justify-between text-[11px] text-muted-foreground">
         <span>📊 Cumulative P/L from selected dataset</span>
         <span>Values in account currency (USD)</span>
       </div>

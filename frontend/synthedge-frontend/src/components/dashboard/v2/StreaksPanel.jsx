@@ -40,7 +40,7 @@ function StreakBlock({ icon: Icon, label, current, best, sparkData, color, iconC
         <div>
           <span className="text-3xl font-black tabular-nums">{current}</span>
           <span className="text-sm text-muted-foreground ml-1">days</span>
-          <p className="text-[10px] text-muted-foreground mt-0.5">Best: {best} days</p>
+          <p className="text-[11px] text-muted-foreground mt-0.5">Best: {best} days</p>
         </div>
         <MiniSparkline values={sparkData} color={color} />
       </div>
@@ -93,7 +93,7 @@ export default function StreaksPanel({ stats }) {
         <p className="text-xs italic text-muted-foreground leading-relaxed">
           "Every small decision builds your edge."
         </p>
-        <p className="text-[10px] text-primary font-semibold mt-2">— SynthEdge AI</p>
+        <p className="text-[11px] text-primary font-semibold mt-2">— SynthEdge AI</p>
       </div>
     </div>
   );

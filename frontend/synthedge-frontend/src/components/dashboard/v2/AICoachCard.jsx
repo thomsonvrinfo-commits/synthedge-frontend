@@ -146,7 +146,7 @@ export default function AICoachCard({ stats, trades = [] }) {
           <h3 className="text-sm font-semibold">SynthEdge AI Coach</h3>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[10px] text-muted-foreground font-mono">{safeIdx + 1} of {insights.length}</span>
+          <span className="text-[11px] text-muted-foreground font-mono">{safeIdx + 1} of {insights.length}</span>
           <div className="flex gap-1">
             <button onClick={() => setIdx(i => (i - 1 + insights.length) % insights.length)}
               className="w-5 h-5 rounded flex items-center justify-center bg-secondary/60 hover:bg-secondary text-muted-foreground text-xs">‹</button>
@@ -157,13 +157,13 @@ export default function AICoachCard({ stats, trades = [] }) {
       </div>
 
       <div className="flex items-center gap-2">
-        <span className={cn("text-[10px] font-bold px-2 py-0.5 rounded-full border", impactColors[insight.impact])}>
+        <span className={cn("text-[11px] font-bold px-2 py-0.5 rounded-full border", impactColors[insight.impact])}>
           {insight.impact}
         </span>
       </div>
 
       <div className="flex-1">
-        <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">{insight.icon} {insight.type}</p>
+        <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">{insight.icon} {insight.type}</p>
         <h4 className="text-base font-bold mt-1 mb-1.5">{insight.headline}</h4>
         <p className="text-sm text-muted-foreground leading-relaxed">{insight.body}</p>
       </div>
@@ -172,10 +172,10 @@ export default function AICoachCard({ stats, trades = [] }) {
         <div className="flex flex-col gap-0.5">
           <div className="flex items-center gap-1.5">
             <TrendIcon className={cn("w-3 h-3", trend.color)} />
-            <span className={cn("text-[10px] font-semibold", trend.color)}>{trend.label}</span>
+            <span className={cn("text-[11px] font-semibold", trend.color)}>{trend.label}</span>
           </div>
           {insight.confidence > 0 && (
-            <p className="text-[10px] text-muted-foreground">Confidence: {insight.confidence}% · {insight.basedOn}</p>
+            <p className="text-[11px] text-muted-foreground">Confidence: {insight.confidence}% · {insight.basedOn}</p>
           )}
         </div>
         <Link to="/assistant" className="flex items-center gap-1 text-xs text-primary font-semibold hover:underline">

@@ -54,41 +54,41 @@ export default function JournalBottomBar({ trades }) {
   return (
     <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 p-3.5 bg-card border border-border/60 rounded-2xl mt-2">
       <div>
-        <p className="text-[10px] text-muted-foreground">Today's P/L</p>
+        <p className="text-[11px] text-muted-foreground">Today's P/L</p>
         <p className={cn("text-sm font-black font-mono", todayPL >= 0 ? "text-emerald-500" : "text-destructive")}>
           {todayPL >= 0 ? "+" : ""}${todayPL.toFixed(2)}
         </p>
         <MiniSparkline data={last7} color={todayPL >= 0 ? "#22c55e" : "#ef4444"} />
       </div>
       <div>
-        <p className="text-[10px] text-muted-foreground">Today's Trades</p>
+        <p className="text-[11px] text-muted-foreground">Today's Trades</p>
         <p className="text-sm font-black text-primary">{todayTrades.length}</p>
         <MiniBarChart data={todayTrades.map(t => t.profit_loss || 0)} />
       </div>
       <div>
-        <p className="text-[10px] text-muted-foreground">Best Trade</p>
+        <p className="text-[11px] text-muted-foreground">Best Trade</p>
         {bestTrade ? (
           <>
             <p className="text-sm font-black text-emerald-500">+${Math.max(0, bestTrade.profit_loss || 0).toFixed(2)}</p>
-            <p className="text-[10px] text-muted-foreground">{bestTrade.risk_reward_ratio}R</p>
+            <p className="text-[11px] text-muted-foreground">{bestTrade.risk_reward_ratio}R</p>
           </>
         ) : <p className="text-sm text-muted-foreground">—</p>}
       </div>
       <div>
-        <p className="text-[10px] text-muted-foreground">Worst Trade</p>
+        <p className="text-[11px] text-muted-foreground">Worst Trade</p>
         {worstTrade && worstTrade.profit_loss < 0 ? (
           <>
             <p className="text-sm font-black text-destructive">${worstTrade.profit_loss.toFixed(2)}</p>
-            <p className="text-[10px] text-muted-foreground">{worstTrade.risk_reward_ratio}R</p>
+            <p className="text-[11px] text-muted-foreground">{worstTrade.risk_reward_ratio}R</p>
           </>
         ) : <p className="text-sm text-muted-foreground">—</p>}
       </div>
       <div>
-        <p className="text-[10px] text-muted-foreground">Most Traded Setup</p>
+        <p className="text-[11px] text-muted-foreground">Most Traded Setup</p>
         {mostTraded ? (
           <>
             <p className="text-sm font-black text-primary">{mostTraded[0]}</p>
-            <p className="text-[10px] text-muted-foreground">{mostTradedWR}% Win Rate</p>
+            <p className="text-[11px] text-muted-foreground">{mostTradedWR}% Win Rate</p>
           </>
         ) : <p className="text-sm text-muted-foreground">—</p>}
       </div>

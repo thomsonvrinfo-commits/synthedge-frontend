@@ -21,7 +21,7 @@ export default function KPICard({ label, value, displayValue, max = 100, change,
       <div className="relative flex-shrink-0">
         <Ring value={value} max={max} color={color} />
         <div className="absolute inset-0 flex items-center justify-center">
-          <span className="text-[10px] font-bold text-muted-foreground">{Math.round((value / max) * 100)}%</span>
+          <span className="text-[11px] font-bold text-muted-foreground">{Math.round((value / max) * 100)}%</span>
         </div>
       </div>
       <div>

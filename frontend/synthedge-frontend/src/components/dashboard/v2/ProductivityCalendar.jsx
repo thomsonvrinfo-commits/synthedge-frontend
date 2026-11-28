@@ -155,7 +155,7 @@ export default function ProductivityCalendar({ trades = [] }) {
                 isToday ? "text-primary" : "text-foreground/70"
               )}>
                 {day.getDate()}
-                {isToday && <span className="ml-1 text-[9px] bg-primary text-primary-foreground px-1 rounded">Today</span>}
+                {isToday && <span className="ml-1 text-[10px] bg-primary text-primary-foreground px-1 rounded">Today</span>}
               </span>
 
               {data ? (
@@ -164,16 +164,16 @@ export default function ProductivityCalendar({ trades = [] }) {
                     data.pl >= 0 ? "text-emerald-600" : "text-red-500")}>
                     {data.pl >= 0 ? "+" : ""}{data.pl.toFixed(0)}
                   </p>
-                  <p className="text-[10px] text-muted-foreground leading-tight">{data.count} Trade{data.count !== 1 ? "s" : ""}</p>
-                  <p className="text-[10px] text-muted-foreground leading-tight">{Math.round(data.discipline)}</p>
+                  <p className="text-[11px] text-muted-foreground leading-tight">{data.count} Trade{data.count !== 1 ? "s" : ""}</p>
+                  <p className="text-[11px] text-muted-foreground leading-tight">{Math.round(data.discipline)}</p>
                   {data.behavior && (
-                    <span className={cn("text-[9px] px-1 py-0.5 rounded font-medium", BEHAVIOR_TAGS[data.behavior] || "text-muted-foreground bg-secondary")}>
+                    <span className={cn("text-[10px] px-1 py-0.5 rounded font-medium", BEHAVIOR_TAGS[data.behavior] || "text-muted-foreground bg-secondary")}>
                       {data.behavior}
                     </span>
                   )}
                 </div>
               ) : isCurrentMonth ? (
-                <p className="text-[10px] text-muted-foreground/50 mt-1">0 Trades</p>
+                <p className="text-[11px] text-muted-foreground/50 mt-1">0 Trades</p>
               ) : null}
 
               {data?.discipline === 100 && (

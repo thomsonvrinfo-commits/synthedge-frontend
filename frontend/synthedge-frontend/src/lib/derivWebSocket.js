@@ -102,6 +102,19 @@ export const SYMBOL_MAP = {
 export const BACKTEST_INDICES = Object.keys(SYMBOL_MAP);
 
 /**
+ * True only for real FOREX pairs (frxEURUSD …). Commodities (gold/silver) and every synthetic
+ * index (Volatility, Boom, Crash, Jump, Step, Range Break …) return false.
+ * Whitelist on purpose: any new asset class defaults to "no volume" instead of a fake volume pane.
+ */
+export function isForexSymbol(indexName) {
+  const code = SYMBOL_MAP[indexName];
+  return typeof code === "string" && /^frx[A-Z]{6}$/.test(code) && !/^frx(XAU|XAG|XPT|XPD)/.test(code);
+}
+
+/** Volume is only meaningful for forex (synthetic indices have no volume at all). */
+export const isVolumeSupported = isForexSymbol;
+
+/**
  * Fetch historical OHLC candles from Deriv via a one-shot WebSocket request.
  *
  * @param {string} symbol   - Deriv symbol code e.g. "R_75"

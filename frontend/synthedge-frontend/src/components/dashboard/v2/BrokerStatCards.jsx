@@ -12,13 +12,11 @@ export default function BrokerStatCards() {
     queryKey: ["brokerConnections", user?.id],
     queryFn: () => listConnections(),
     enabled: !!user?.id,
-    initialData: [],
   });
   const { data: trades = [] } = useQuery({
     queryKey: ["brokerTrades", user?.id],
     queryFn: () => listBrokerTrades({ limit: 500 }),
     enabled: !!user?.id,
-    initialData: [],
   });
 
   if (!connections.length) return null;

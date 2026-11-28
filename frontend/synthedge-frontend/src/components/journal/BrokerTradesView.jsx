@@ -7,7 +7,7 @@ import { AlertTriangle, RefreshCw, Radio } from "lucide-react";
 import BrokerTradeDetail from "./BrokerTradeDetail";
 
 function brokerBadge(broker) {
-  return broker === "deriv" ? "Deriv" : "MT5/Exness";
+  return broker === "deriv" ? "Deriv" : "MT5";
 }
 function timeAgo(iso) {
   if (!iso) return "never";
@@ -29,13 +29,11 @@ export default function BrokerTradesView() {
     queryKey: ["brokerConnections", user?.id],
     queryFn: () => listConnections(),
     enabled: !!user?.id,
-    initialData: [],
   });
   const { data: trades = [], isLoading } = useQuery({
     queryKey: ["brokerTrades", user?.id],
     queryFn: () => listBrokerTrades({ accountType: "live", limit: 500 }),
     enabled: !!user?.id,
-    initialData: [],
   });
 
   const errorConns = connections.filter(c => c.status === "error");
@@ -88,7 +86,7 @@ export default function BrokerTradesView() {
               onClick={() => setSelected(t)}
               className="w-full flex items-center gap-3 p-3 bg-card border border-border/60 rounded-xl hover:bg-accent/40 transition-colors text-left"
             >
-              <span className={cn("text-[10px] font-bold px-2 py-0.5 rounded-md flex-shrink-0", t.broker === "deriv" ? "bg-primary/15 text-primary" : "bg-warning/15 text-warning")}>
+              <span className={cn("text-[11px] font-bold px-2 py-0.5 rounded-md flex-shrink-0", t.broker === "deriv" ? "bg-primary/15 text-primary" : "bg-warning/15 text-warning")}>
                 {brokerBadge(t.broker)}
               </span>
               <div className="flex-1 min-w-0">

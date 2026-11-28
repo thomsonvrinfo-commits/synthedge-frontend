@@ -49,7 +49,7 @@ export default function WeaknessRadar({ trades = [] }) {
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold">Weakness Radar</h3>
         {weakest && (
-          <span className="text-[10px] px-2 py-0.5 rounded-full bg-destructive/10 text-destructive font-semibold">
+          <span className="text-[11px] px-2 py-0.5 rounded-full bg-destructive/10 text-destructive font-semibold">
             ⚠ {weakest.axis} {weakest.value}/100
           </span>
         )}
@@ -73,7 +73,7 @@ export default function WeaknessRadar({ trades = [] }) {
         {data.sort((a, b) => a.value - b.value).slice(0, 3).map(d => (
           <div key={d.axis} className="text-center p-1.5 rounded-lg bg-secondary/40">
             <p className="text-xs font-bold text-destructive">{d.value}</p>
-            <p className="text-[9px] text-muted-foreground leading-tight">{d.axis}</p>
+            <p className="text-[10px] text-muted-foreground leading-tight">{d.axis}</p>
           </div>
         ))}
       </div>

@@ -46,7 +46,7 @@ export default function Section2PerformanceIntel({ stats, trades }) {
         <div>
           <div className="flex items-center justify-between mb-3">
             <p className="text-xs font-bold text-foreground">Setup Intelligence</p>
-            <button className="text-[10px] text-primary hover:underline">View Full Breakdown →</button>
+            <button className="text-[11px] text-primary hover:underline">View Full Breakdown →</button>
           </div>
           {setupEntries.length === 0 ? (
             <p className="text-xs text-muted-foreground">Tag your trades with strategies to unlock setup intelligence.</p>
@@ -54,17 +54,17 @@ export default function Section2PerformanceIntel({ stats, trades }) {
             <>
               <div className="grid grid-cols-5 gap-1 px-1 mb-1">
                 {["Setup","Win Rate","Avg RR","Net P/L","Trades"].map(h => (
-                  <span key={h} className="text-[9px] text-muted-foreground font-medium">{h}</span>
+                  <span key={h} className="text-[10px] text-muted-foreground font-medium">{h}</span>
                 ))}
               </div>
               <div className="space-y-0.5">
                 {setupEntries.slice(0,6).map(s => (
                   <div key={s.name} className="grid grid-cols-5 gap-1 px-1 py-1.5 rounded-lg hover:bg-secondary/30 transition-colors">
-                    <span className="text-[10px] font-medium truncate">{s.name}</span>
-                    <span className={cn("text-[10px] font-mono", s.winRate >= 60 ? "text-emerald-500" : s.winRate >= 45 ? "text-warning" : "text-destructive")}>{s.winRate}%</span>
-                    <span className="text-[10px] font-mono text-muted-foreground">{s.avgRR ?? "—"}</span>
-                    <span className={cn("text-[10px] font-mono font-semibold", s.pl >= 0 ? "text-emerald-500" : "text-destructive")}>{s.pl >= 0 ? "+" : ""}${s.pl}</span>
-                    <span className="text-[10px] text-muted-foreground">{s.total}</span>
+                    <span className="text-[11px] font-medium truncate">{s.name}</span>
+                    <span className={cn("text-[11px] font-mono", s.winRate >= 60 ? "text-emerald-500" : s.winRate >= 45 ? "text-warning" : "text-destructive")}>{s.winRate}%</span>
+                    <span className="text-[11px] font-mono text-muted-foreground">{s.avgRR ?? "—"}</span>
+                    <span className={cn("text-[11px] font-mono font-semibold", s.pl >= 0 ? "text-emerald-500" : "text-destructive")}>{s.pl >= 0 ? "+" : ""}${s.pl}</span>
+                    <span className="text-[11px] text-muted-foreground">{s.total}</span>
                   </div>
                 ))}
               </div>
@@ -76,7 +76,7 @@ export default function Section2PerformanceIntel({ stats, trades }) {
         <div>
           <div className="flex items-center justify-between mb-3">
             <p className="text-xs font-bold text-foreground">Session Intelligence</p>
-            <button className="text-[10px] text-primary hover:underline">View Full Breakdown →</button>
+            <button className="text-[11px] text-primary hover:underline">View Full Breakdown →</button>
           </div>
           {sessionEntries.length === 0 ? (
             <p className="text-xs text-muted-foreground">Tag your trades with sessions to unlock session intelligence.</p>
@@ -84,17 +84,17 @@ export default function Section2PerformanceIntel({ stats, trades }) {
             <>
               <div className="grid grid-cols-5 gap-1 px-1 mb-1">
                 {["Session","Win Rate","Net Profit","Avg RR","Trades"].map(h => (
-                  <span key={h} className="text-[9px] text-muted-foreground font-medium">{h}</span>
+                  <span key={h} className="text-[10px] text-muted-foreground font-medium">{h}</span>
                 ))}
               </div>
               <div className="space-y-0.5">
                 {sessionEntries.map(s => (
                   <div key={s.name} className="grid grid-cols-5 gap-1 px-1 py-1.5 rounded-lg hover:bg-secondary/30 transition-colors">
-                    <span className="text-[10px] font-medium truncate">{s.name}</span>
-                    <span className={cn("text-[10px] font-mono", s.winRate >= 60 ? "text-emerald-500" : s.winRate >= 45 ? "text-warning" : "text-destructive")}>{s.winRate}%</span>
-                    <span className={cn("text-[10px] font-mono font-semibold", s.pl >= 0 ? "text-emerald-500" : "text-destructive")}>{s.pl >= 0 ? "+" : ""}${s.pl}</span>
-                    <span className="text-[10px] font-mono text-muted-foreground">{s.avgRR ?? "—"}</span>
-                    <span className="text-[10px] text-muted-foreground">{s.total}</span>
+                    <span className="text-[11px] font-medium truncate">{s.name}</span>
+                    <span className={cn("text-[11px] font-mono", s.winRate >= 60 ? "text-emerald-500" : s.winRate >= 45 ? "text-warning" : "text-destructive")}>{s.winRate}%</span>
+                    <span className={cn("text-[11px] font-mono font-semibold", s.pl >= 0 ? "text-emerald-500" : "text-destructive")}>{s.pl >= 0 ? "+" : ""}${s.pl}</span>
+                    <span className="text-[11px] font-mono text-muted-foreground">{s.avgRR ?? "—"}</span>
+                    <span className="text-[11px] text-muted-foreground">{s.total}</span>
                   </div>
                 ))}
               </div>

@@ -68,7 +68,7 @@ export default function JournalSidebar({ stats, trades }) {
                   <span className="font-bold" style={{ color: d.color }}>{d.value}</span>
                 </div>
               ))}
-              <p className="text-[10px] text-muted-foreground pt-1 border-t border-border/40">{wins + losses + be} total trades</p>
+              <p className="text-[11px] text-muted-foreground pt-1 border-t border-border/40">{wins + losses + be} total trades</p>
             </div>
           </div>
         ) : (

@@ -70,9 +70,9 @@ export default function TradingCalendarV2({ trades = [] }) {
         ? "bg-secondary/40 rounded-xl px-3 py-2"
         : ""
     )}>
-      <p className="text-[9px] text-muted-foreground uppercase tracking-wide">{label}</p>
+      <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{label}</p>
       <p className={cn("font-black leading-tight", isMobile ? "text-sm" : "text-base", valueClass)}>{value}</p>
-      <p className="text-[9px] text-muted-foreground">This Month</p>
+      <p className="text-[10px] text-muted-foreground">This Month</p>
     </div>
   );
 
@@ -108,11 +108,11 @@ export default function TradingCalendarV2({ trades = [] }) {
         {/* Date number */}
         <span className={cn(
           "font-semibold leading-none",
-          isMobile ? "text-[11px]" : "text-[10px]",
+          isMobile ? "text-[11px]" : "text-[11px]",
           isToday ? "text-primary" : "text-foreground/70"
         )}>
           {day.getDate()}
-          {isToday && <span className="ml-0.5 text-[8px] bg-primary text-primary-foreground px-0.5 rounded">●</span>}
+          {isToday && <span className="ml-0.5 text-[10px] bg-primary text-primary-foreground px-0.5 rounded">●</span>}
         </span>
 
         {/* Trade data */}
@@ -120,12 +120,12 @@ export default function TradingCalendarV2({ trades = [] }) {
           <div className="mt-0.5">
             <p className={cn(
               "font-bold leading-tight",
-              isMobile ? "text-[10px]" : "text-[10px]",
+              isMobile ? "text-[11px]" : "text-[11px]",
               isProfit ? "text-emerald-500" : "text-destructive"
             )}>
               {plLabel}
             </p>
-            <p className="text-[9px] text-muted-foreground">
+            <p className="text-[10px] text-muted-foreground">
               {data.count}{isMobile ? "T" : ` Trade${data.count !== 1 ? "s" : ""}`}
             </p>
           </div>
@@ -193,7 +193,7 @@ export default function TradingCalendarV2({ trades = [] }) {
           {/* Day headers */}
           <div className="grid grid-cols-7 gap-0.5 mb-1">
             {DAYS.map((d, i) => (
-              <div key={i} className="text-center text-[10px] font-semibold text-muted-foreground py-1">{d}</div>
+              <div key={i} className="text-center text-[11px] font-semibold text-muted-foreground py-1">{d}</div>
             ))}
           </div>
           {/* Day cells */}
@@ -205,7 +205,7 @@ export default function TradingCalendarV2({ trades = [] }) {
 
       {/* Legend */}
       <div className="flex items-center justify-between pt-1 border-t border-border/40 flex-wrap gap-1">
-        <div className="flex items-center gap-2 text-[10px] text-muted-foreground flex-wrap">
+        <div className="flex items-center gap-2 text-[11px] text-muted-foreground flex-wrap">
           <span className="flex items-center gap-1">
             <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500/40 inline-block"/>
             Profit Day
@@ -219,7 +219,7 @@ export default function TradingCalendarV2({ trades = [] }) {
             No Trading
           </span>
         </div>
-        <span className="text-[10px] text-muted-foreground hidden sm:block">P/L shown in account currency</span>
+        <span className="text-[11px] text-muted-foreground hidden sm:block">P/L shown in account currency</span>
       </div>
     </div>
   );

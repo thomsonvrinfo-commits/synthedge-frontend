@@ -112,14 +112,14 @@ export default function TraderDevelopmentScoreV2({ stats, trades = [] }) {
         {/* Improvement / Attention */}
         <div className="flex flex-col gap-1.5 flex-shrink-0">
           <div className="p-2 rounded-xl bg-emerald-500/8 border border-emerald-500/20">
-            <p className="text-[9px] text-muted-foreground">📈 Biggest Improvement</p>
+            <p className="text-[10px] text-muted-foreground">📈 Biggest Improvement</p>
             <p className="text-xs font-bold text-emerald-600">{biggestImprovement.label}</p>
-            <p className="text-[10px] text-emerald-600">{biggestImprovement.delta > 0 ? "+" : ""}{biggestImprovement.delta} pts</p>
+            <p className="text-[11px] text-emerald-600">{biggestImprovement.delta > 0 ? "+" : ""}{biggestImprovement.delta} pts</p>
           </div>
           <div className="p-2 rounded-xl bg-destructive/8 border border-destructive/20">
-            <p className="text-[9px] text-muted-foreground">⚠ Needs Attention</p>
+            <p className="text-[10px] text-muted-foreground">⚠ Needs Attention</p>
             <p className="text-xs font-bold text-destructive">{needsAttention.label}</p>
-            <p className="text-[10px] text-destructive">{needsAttention.delta > 0 ? "+" : ""}{needsAttention.delta} pts</p>
+            <p className="text-[11px] text-destructive">{needsAttention.delta > 0 ? "+" : ""}{needsAttention.delta} pts</p>
           </div>
         </div>
 
@@ -137,11 +137,11 @@ export default function TraderDevelopmentScoreV2({ stats, trades = [] }) {
       </div>
 
       <div className="flex items-center justify-between pt-2 border-t border-border/50">
-        <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
+        <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
           <span className="flex items-center gap-1"><span className="w-2 h-0.5 bg-muted-foreground rounded inline-block opacity-50" style={{ borderStyle: "dashed" }} /> Previous</span>
           <span className="flex items-center gap-1"><span className="w-2 h-0.5 bg-primary rounded inline-block" /> Current</span>
         </div>
-        <Link to="/assistant" className="flex items-center gap-1 text-[10px] text-primary font-semibold hover:underline">
+        <Link to="/assistant" className="flex items-center gap-1 text-[11px] text-primary font-semibold hover:underline">
           Full Report <ArrowRight className="w-2.5 h-2.5" />
         </Link>
       </div>

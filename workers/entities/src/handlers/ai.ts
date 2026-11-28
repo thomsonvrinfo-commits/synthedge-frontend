@@ -1,6 +1,6 @@
 // /ai — AI Trading Coach conversations + streaming chat.
 import type { Env } from "@synthedge/shared";
-import { jsonError } from "@synthedge/shared";
+import { jsonError, rateLimit, resolveSubscription } from "@synthedge/shared";
 import { buildCoachContext } from "../ai/context";
 import { buildMessages } from "../ai/promptBuilder";
 import {
@@ -13,6 +13,23 @@ import {
   toLLMHistory,
 } from "../ai/conversations";
 import type { LLMProvider } from "../ai/llm/provider";
+
+/**
+ * Turn a provider failure into a short message that is safe to show a user.
+ * The raw provider text (which can contain billing URLs, account details, request ids) is logged
+ * for the operator and never sent to the browser. Previously users saw the full
+ * "OpenAI 429: { ... You have no credits remaining ... platform.openai.com/settings/... }" payload.
+ */
+export function friendlyAiError(e: unknown): string {
+  const raw = e instanceof Error ? e.message : String(e);
+  console.error("[ai] provider error:", raw);
+  if (/\b429\b/.test(raw) && /quota|credit|billing/i.test(raw)) {
+    return "The AI Coach is temporarily unavailable. Please try again later.";
+  }
+  if (/\b429\b/.test(raw)) return "The AI Coach is busy right now. Try again in a moment.";
+  if (/\b(401|403)\b/.test(raw)) return "The AI Coach is temporarily unavailable. Please try again later.";
+  return "Something went wrong while writing a reply. Please try again.";
+}
 import { createOpenAIProvider } from "../ai/llm/openai";
 
 interface AuthedUser {
@@ -93,6 +110,18 @@ export async function postMessage(
     return jsonError("OPENAI_API_KEY not set. Run: wrangler secret put OPENAI_API_KEY", 503);
   }
 
+  // The AI Coach costs real money per message, so it is enforced HERE, not only in the UI.
+  // (The UI hides it for free users, but anyone can call this endpoint directly.)
+  const sub = await resolveSubscription(env, user.id, user.role);
+  if (!sub.hasFullAccess) {
+    return jsonError("The AI Coach is available during your trial and on Pro. Upgrade to keep using it.", 402);
+  }
+  // Usage caps per user — protects the OpenAI bill from loops, scripts and shared accounts.
+  const hourly = await rateLimit(env.KV, `ai-msg-hour:${user.id}`, 40, 60 * 60);
+  if (!hourly.allowed) return jsonError("You're sending messages too quickly. Try again in a little while.", 429);
+  const daily = await rateLimit(env.KV, `ai-msg-day:${user.id}`, 200, 24 * 60 * 60);
+  if (!daily.allowed) return jsonError("Daily AI Coach limit reached. It resets tomorrow.", 429);
+
   // Persist the user's message before calling the model, so it survives
   // even if generation fails outright.
   await appendMessage(env, conversationId, user.id, "user", userMessage);
@@ -117,7 +146,7 @@ export async function postMessage(
           controller.enqueue(encoder.encode(`data: ${JSON.stringify({ delta })}\n\n`));
         }
       } catch (e) {
-        streamError = e instanceof Error ? e.message : String(e);
+        streamError = friendlyAiError(e);
         controller.enqueue(encoder.encode(`data: ${JSON.stringify({ error: streamError })}\n\n`));
       } finally {
         controller.enqueue(encoder.encode(`data: ${JSON.stringify({ done: true })}\n\n`));

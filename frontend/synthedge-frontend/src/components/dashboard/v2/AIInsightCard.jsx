@@ -72,7 +72,7 @@ export default function AIInsightCard({ stats, trades = [] }) {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <h3 className="text-sm font-semibold">SynthEdge AI Insight</h3>
-          <span className="text-[10px] px-2 py-0.5 bg-primary text-primary-foreground rounded-full font-bold">New</span>
+          <span className="text-[11px] px-2 py-0.5 bg-primary text-primary-foreground rounded-full font-bold">New</span>
         </div>
         <Sparkles className="w-4 h-4 text-primary" />
       </div>
@@ -83,7 +83,7 @@ export default function AIInsightCard({ stats, trades = [] }) {
         {insight.tips.map((tip, i) => (
           <div key={i} className="flex items-center gap-2 text-xs text-muted-foreground">
             <div className="w-4 h-4 rounded-full bg-primary/15 flex items-center justify-center flex-shrink-0">
-              <span className="text-primary text-[10px]">✓</span>
+              <span className="text-primary text-[11px]">✓</span>
             </div>
             {tip}
           </div>
@@ -92,7 +92,7 @@ export default function AIInsightCard({ stats, trades = [] }) {
 
       <div className="flex items-center justify-between pt-2 border-t border-border/50">
         <div>
-          <p className="text-[10px] text-muted-foreground">Potential improvement</p>
+          <p className="text-[11px] text-muted-foreground">Potential improvement</p>
           <p className="text-sm font-bold text-emerald-600">{insight.improvement}</p>
         </div>
         <Link to="/assistant" className="flex items-center gap-1 text-xs text-primary font-medium hover:underline">

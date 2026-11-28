@@ -167,10 +167,10 @@ export default function TradingDNAV2({ stats, trades = [] }) {
           <Dna className="w-4 h-4 text-primary" />
           <div>
             <h3 className="text-sm font-semibold">Trader DNA</h3>
-            <p className="text-[10px] text-muted-foreground">Your trading identity based on behavior, performance, and patterns.</p>
+            <p className="text-[11px] text-muted-foreground">Your trading identity based on behavior, performance, and patterns.</p>
           </div>
         </div>
-        <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+        <span className="text-[11px] text-muted-foreground flex items-center gap-1">
           <RefreshCw className="w-2.5 h-2.5" /> Updated daily
         </span>
       </div>
@@ -178,7 +178,7 @@ export default function TradingDNAV2({ stats, trades = [] }) {
       {/* Hero: Archetype */}
       <div className="flex items-start gap-4 p-3 rounded-xl bg-secondary/30 border border-border/50">
         <div className="flex-1">
-          <p className="text-[10px] text-muted-foreground uppercase tracking-wide font-semibold">Your Trader Archetype</p>
+          <p className="text-[11px] text-muted-foreground uppercase tracking-wide font-semibold">Your Trader Archetype</p>
           <div className="flex items-center gap-2 mt-1">
             <span className="text-2xl">{archetype.icon}</span>
             <h4 className={cn("text-xl font-black", archetype.color)}>{archetype.name}</h4>
@@ -186,10 +186,10 @@ export default function TradingDNAV2({ stats, trades = [] }) {
           <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{desc}</p>
         </div>
         <div className="text-center flex-shrink-0">
-          <p className="text-[9px] text-muted-foreground">DNA CONFIDENCE</p>
+          <p className="text-[10px] text-muted-foreground">DNA CONFIDENCE</p>
           <p className={cn("text-xl font-black", archetype.color)}>{confidence.pct}%</p>
-          <p className="text-[9px] text-muted-foreground">{confidence.level}</p>
-          <p className="text-[9px] text-muted-foreground">Based on {total} trades</p>
+          <p className="text-[10px] text-muted-foreground">{confidence.level}</p>
+          <p className="text-[10px] text-muted-foreground">Based on {total} trades</p>
         </div>
       </div>
 
@@ -202,22 +202,22 @@ export default function TradingDNAV2({ stats, trades = [] }) {
           { icon: "🔄", label: "Adaptability", value: adaptability.label, desc: adaptability.desc },
         ].map(item => (
           <div key={item.label} className="p-2.5 rounded-xl bg-secondary/30 border border-border/40">
-            <p className="text-[9px] text-muted-foreground uppercase tracking-wide">{item.icon} {item.label}</p>
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{item.icon} {item.label}</p>
             <p className="text-xs font-bold mt-0.5 text-primary">{item.value}</p>
-            <p className="text-[10px] text-muted-foreground leading-tight mt-0.5">{item.desc}</p>
+            <p className="text-[11px] text-muted-foreground leading-tight mt-0.5">{item.desc}</p>
           </div>
         ))}
       </div>
 
       {/* AI Summary */}
       <div className="p-3 rounded-xl bg-primary/8 border border-primary/20">
-        <p className="text-[10px] font-semibold text-primary mb-1">✦ AI DNA Summary</p>
+        <p className="text-[11px] font-semibold text-primary mb-1">✦ AI DNA Summary</p>
         <p className="text-xs text-foreground leading-relaxed">{aiSummary}</p>
       </div>
 
       <div className="flex items-center justify-between">
-        <p className="text-[10px] text-muted-foreground italic">DNA is always evolving. Keep journaling consistently.</p>
-        <Link to="/assistant" className="flex items-center gap-1 text-[10px] text-primary font-semibold hover:underline">
+        <p className="text-[11px] text-muted-foreground italic">DNA is always evolving. Keep journaling consistently.</p>
+        <Link to="/assistant" className="flex items-center gap-1 text-[11px] text-primary font-semibold hover:underline">
           View Action Plan <ArrowRight className="w-2.5 h-2.5" />
         </Link>
       </div>

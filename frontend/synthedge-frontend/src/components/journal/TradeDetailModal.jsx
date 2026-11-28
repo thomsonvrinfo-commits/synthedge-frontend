@@ -1,5 +1,7 @@
-import React, { useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import React from "react";
+import { formatPrice } from "@/lib/formatPrice";
+import { realizedROf } from "@/lib/tradeMetrics";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -86,19 +88,19 @@ export default function TradeDetailModal({ trade, open, onClose, onEdit }) {
           </TabsList>
 
           <TabsContent value="info" className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="bg-secondary/50 rounded-xl p-4 space-y-0">
-                <InfoRow label="Entry Price" value={trade.entry_price} className="font-mono" />
-                <InfoRow label="Exit Price" value={trade.exit_price} className="font-mono" />
-                <InfoRow label="Stop Loss" value={trade.stop_loss} className="font-mono text-destructive" />
-                <InfoRow label="Take Profit" value={trade.take_profit} className="font-mono text-success" />
+                <InfoRow label="Entry" value={formatPrice(trade.entry_price, trade.symbol)} className="font-mono" />
+                <InfoRow label="Exit" value={formatPrice(trade.exit_price, trade.symbol)} className="font-mono" />
+                <InfoRow label="Stop Loss" value={formatPrice(trade.stop_loss, trade.symbol)} className="font-mono text-destructive" />
+                <InfoRow label="Take Profit" value={formatPrice(trade.take_profit, trade.symbol)} className="font-mono text-success" />
                 <InfoRow label="Lot Size" value={trade.lot_size} className="font-mono" />
-                <InfoRow label="R:R Ratio" value={trade.risk_reward_ratio} className="font-mono text-primary" />
+                <InfoRow label="Result" value={realizedROf(trade) != null ? `${realizedROf(trade) > 0 ? "+" : ""}${Number(realizedROf(trade).toFixed(2))}R` : null} className="font-mono text-primary" />
+                <InfoRow label="Planned R:R" value={trade.risk_reward_ratio} className="font-mono" />
               </div>
               <div className="bg-secondary/50 rounded-xl p-4 space-y-0">
                 <InfoRow label="Direction" value={trade.direction} className={isBuy ? "text-success" : "text-destructive"} />
                 <InfoRow label="Session" value={trade.session} />
-                <InfoRow label="Result" value={trade.result} className={rc.text} />
                 <InfoRow
                   label="Emotional State"
                   value={trade.emotional_state}

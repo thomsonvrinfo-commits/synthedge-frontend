@@ -111,7 +111,7 @@ export default function SessionPerformanceV2({ trades = [] }) {
           <div>
             <div className="flex items-center gap-1.5 mb-1">
               <Trophy className="w-3.5 h-3.5 text-emerald-500" />
-              <span className="text-[10px] font-bold text-emerald-500 uppercase">Best Session</span>
+              <span className="text-[11px] font-bold text-emerald-500 uppercase">Best Session</span>
             </div>
             <h4 className="text-base font-black">{SESSION_META[best.name]?.emoji} {best.name} Session</h4>
             <p className="text-[11px] text-muted-foreground mt-0.5">
@@ -156,7 +156,7 @@ export default function SessionPerformanceV2({ trades = [] }) {
                   <span className="text-sm">{meta.emoji}</span>
                   <span className="text-xs font-semibold truncate">{s.name}</span>
                 </div>
-                <span className="text-[9px] text-muted-foreground">{meta.hours}</span>
+                <span className="text-[10px] text-muted-foreground">{meta.hours}</span>
               </div>
               {/* Sparkline */}
               <MiniSparkline data={s.cumPL} isPos={s.pl >= 0} />
@@ -165,7 +165,7 @@ export default function SessionPerformanceV2({ trades = [] }) {
                 <p className={cn("text-xs font-bold font-mono", s.pl >= 0 ? "text-emerald-500" : "text-destructive")}>
                   {s.pl >= 0 ? "+" : ""}${s.pl.toFixed(0)}
                 </p>
-                <p className="text-[9px] text-muted-foreground">{s.pctOfPL >= 0 ? "+" : ""}{Math.round(s.pctOfPL)}% of profits</p>
+                <p className="text-[10px] text-muted-foreground">{s.pctOfPL >= 0 ? "+" : ""}{Math.round(s.pctOfPL)}% of profits</p>
               </div>
               {/* Win rate */}
               <div className="w-16 flex-shrink-0">
@@ -181,7 +181,7 @@ export default function SessionPerformanceV2({ trades = [] }) {
               </div>
               {/* Trades */}
               <div className="w-6 flex-shrink-0 text-right">
-                <p className="text-[10px] text-muted-foreground">{s.total}</p>
+                <p className="text-[11px] text-muted-foreground">{s.total}</p>
               </div>
             </div>
           );
@@ -192,7 +192,7 @@ export default function SessionPerformanceV2({ trades = [] }) {
       <div className="flex items-start gap-2 p-2.5 rounded-xl bg-secondary/30 border border-border/40">
         <Info className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
         <p className="text-[11px] text-muted-foreground"><span className="text-foreground font-semibold">Key Insight</span> {keyInsight}</p>
-        <span className="text-[10px] text-muted-foreground flex-shrink-0">Values in USD</span>
+        <span className="text-[11px] text-muted-foreground flex-shrink-0">Values in USD</span>
       </div>
     </div>
   );

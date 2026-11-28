@@ -53,15 +53,17 @@ export default function Journal() {
   const queryClient = useQueryClient();
   const { user } = useCurrentUser();
 
-  const { data: allTrades = [], isLoading } = useQuery({
+  const { data: allTrades = [], isPending: isLoading } = useQuery({
     // Unified key — same as Dashboard.  Both pages fetch the same 500 trades
     // from the same endpoint, so sharing the cache means navigating between
     // Dashboard ↔ Journal is instant (was a full refetch every time because
     // the old key included `dataset`, a pure client-side filter).
     queryKey: ["trades", user?.id],
-    queryFn: () => listTrades({ limit: 500 }),
+    queryFn: () => listTrades({ limit: 1000 }),   // server caps at 1000 (was 500 — silently dropped older trades from every stat)
     enabled: !!user?.id,
-    initialData: [],
+    // NOTE: no `initialData: []` here. React Query treats initialData as fresh data, so with a
+    // staleTime it can skip the first fetch and `isLoading` is never true — which is what showed
+    // "No trades logged yet" while the real data was still loading.
     staleTime: 5 * 60 * 1000, // 5 min — invalidated explicitly on write
     select: data => filterTrades(data),
   });
@@ -69,21 +71,18 @@ export default function Journal() {
     queryKey: ["currentProfile", user?.id], // unified key — hits same cache as useCurrentUser
     queryFn: getMyProfileAsList,
     enabled: !!user?.id,
-    initialData: [],
     staleTime: 5 * 60 * 1000,
   });
   const { data: rules = [] } = useQuery({
     queryKey: ["tradingRules", user?.id],
     queryFn: () => listTradingRules({ limit: 50 }),
     enabled: !!user?.id,
-    initialData: [],
     staleTime: 10 * 60 * 1000, // rules rarely change
   });
   const { data: replaySessions = [] } = useQuery({
     queryKey: ["replaySessions", user?.id],
     queryFn: () => listReplaySessions({ limit: 50 }),
     enabled: !!user?.id,
-    initialData: [],
     staleTime: 5 * 60 * 1000,
   });
 
@@ -95,8 +94,17 @@ export default function Journal() {
 
   // allTrades is already normalized + filtered by useDataset via select — do NOT re-normalize
   const journalTrades = allTrades;
-  const stats = computeStats(journalTrades);
   const selectedSessionId = replayFilter.startsWith("session:") ? replayFilter.split(":")[1] : null;
+  // Header stats follow the active tab (All / Quick Replay / a session) so the numbers match
+  // what is listed below them. Search / result / setup filters deliberately do NOT change them.
+  const tabTrades = journalTrades.filter(t => {
+    if (mode === "backtest") {
+      if (replayFilter === "quick" && t.replay_session_id) return false;
+      if (selectedSessionId && t.replay_session_id !== selectedSessionId) return false;
+    }
+    return true;
+  });
+  const stats = computeStats(tabTrades);
   const selectedSession = replaySessions.find(s => s.id === selectedSessionId);
   const selectedSessionTrades = selectedSessionId ? journalTrades.filter(t => t.replay_session_id === selectedSessionId) : [];
   const selectedSessionStats = computeStats(selectedSessionTrades);
@@ -202,7 +210,7 @@ export default function Journal() {
       </div>
 
       {/* ── KPI BAR ─────────────────────────────────────────────────────── */}
-      {journalTrades.length > 0 && <JournalKPIBar stats={stats} trades={journalTrades} />}
+      {journalTrades.length > 0 && <JournalKPIBar stats={stats} trades={tabTrades} />}
 
       {/* ── REPLAY FILTER (backtest mode only) ─────────────────────────── */}
       {mode === "backtest" && (
@@ -242,7 +250,7 @@ export default function Journal() {
               <ArrowLeft className="w-3.5 h-3.5" /> All Sessions
             </button>
             <div className="flex items-center gap-2">
-              <span className={cn("text-[10px] font-bold px-2 py-0.5 rounded-full",
+              <span className={cn("text-[11px] font-bold px-2 py-0.5 rounded-full",
                 selectedSession.status === "completed" ? "bg-muted text-muted-foreground" : "bg-success/15 text-success"
               )}>
                 {selectedSession.status === "completed" ? "Completed" : "Active"}
@@ -258,7 +266,7 @@ export default function Journal() {
           <div>
             <h2 className="text-lg font-bold">{selectedSession.name || "Untitled Session"}</h2>
             {selectedSession.objective && <p className="text-sm text-muted-foreground">{selectedSession.objective}</p>}
-            <p className="text-[10px] text-muted-foreground/60 mt-1">
+            <p className="text-[11px] text-muted-foreground/60 mt-1">
               Started {selectedSession.started_at
                 ? new Date(selectedSession.started_at).toLocaleDateString([], { month: "long", day: "numeric", year: "numeric" })
                 : selectedSession.created_date
@@ -272,13 +280,13 @@ export default function Journal() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-border/40">
               {selectedSession.strategy_name && (
                 <div>
-                  <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Strategy</p>
+                  <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Strategy</p>
                   <p className="text-sm font-medium">{selectedSession.strategy_name}</p>
                 </div>
               )}
               {selectedSession.rules_being_tested?.length > 0 && (
                 <div>
-                  <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Rules Tested</p>
+                  <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Rules Tested</p>
                   <div className="flex flex-wrap gap-1.5">
                     {selectedSession.rules_being_tested.map((r, i) => (
                       <span key={i} className="text-[11px] px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20">
@@ -290,7 +298,7 @@ export default function Journal() {
               )}
               {selectedSession.notes && !selectedSession.conclusion && (
                 <div className="sm:col-span-2">
-                  <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Notes</p>
+                  <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Notes</p>
                   <p className="text-sm text-muted-foreground whitespace-pre-wrap">{selectedSession.notes}</p>
                 </div>
               )}
@@ -300,21 +308,21 @@ export default function Journal() {
           {/* Session Statistics */}
           <div className="grid grid-cols-4 gap-3 pt-2 border-t border-border/40">
             <div className="text-center">
-              <p className="text-[10px] text-muted-foreground">Trades</p>
+              <p className="text-[11px] text-muted-foreground">Trades</p>
               <p className="text-lg font-bold">{selectedSessionStats.total}</p>
             </div>
             <div className="text-center">
-              <p className="text-[10px] text-muted-foreground">Win Rate</p>
+              <p className="text-[11px] text-muted-foreground">Win Rate</p>
               <p className="text-lg font-bold">{selectedSessionStats.total > 0 ? `${selectedSessionStats.winRate}%` : "—"}</p>
             </div>
             <div className="text-center">
-              <p className="text-[10px] text-muted-foreground">Avg RR</p>
-              <p className="text-lg font-bold">{selectedSessionStats.total > 0 ? selectedSessionStats.avgRR : "—"}</p>
+              <p className="text-[11px] text-muted-foreground">Avg R</p>
+              <p className="text-lg font-bold">{selectedSessionStats.realizedCount > 0 ? selectedSessionStats.avgR : "—"}</p>
             </div>
             <div className="text-center">
-              <p className="text-[10px] text-muted-foreground">Total P/L</p>
+              <p className="text-[11px] text-muted-foreground">Total P/L</p>
               <p className={cn("text-lg font-bold", selectedSessionStats.totalPL > 0 ? "text-success" : selectedSessionStats.totalPL < 0 ? "text-destructive" : "")}>
-                {selectedSessionStats.total > 0 ? selectedSessionStats.totalPL.toFixed(2) : "—"}
+                {selectedSessionStats.plTradeCount > 0 ? selectedSessionStats.totalPL.toFixed(2) : "—"}
               </p>
             </div>
           </div>
@@ -327,27 +335,27 @@ export default function Journal() {
             const nextSteps = notes.match(/Next to test:\s*([\s\S]*?)$/)?.[1]?.trim();
             return (
               <div className="space-y-3 pt-2 border-t border-border/40">
-                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Session Reflection</p>
+                <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Session Reflection</p>
                 <div className="bg-background/50 rounded-lg p-3 space-y-2">
                   <div>
-                    <p className="text-[10px] font-semibold text-primary mb-0.5">Conclusion</p>
+                    <p className="text-[11px] font-semibold text-primary mb-0.5">Conclusion</p>
                     <p className="text-sm text-muted-foreground whitespace-pre-wrap">{selectedSession.conclusion}</p>
                   </div>
                   {whatWorked && (
                     <div>
-                      <p className="text-[10px] font-semibold text-success mb-0.5">What Worked</p>
+                      <p className="text-[11px] font-semibold text-success mb-0.5">What Worked</p>
                       <p className="text-sm text-muted-foreground whitespace-pre-wrap">{whatWorked}</p>
                     </div>
                   )}
                   {whatFailed && (
                     <div>
-                      <p className="text-[10px] font-semibold text-destructive mb-0.5">What Failed</p>
+                      <p className="text-[11px] font-semibold text-destructive mb-0.5">What Failed</p>
                       <p className="text-sm text-muted-foreground whitespace-pre-wrap">{whatFailed}</p>
                     </div>
                   )}
                   {nextSteps && (
                     <div>
-                      <p className="text-[10px] font-semibold text-warning mb-0.5">Next to Test</p>
+                      <p className="text-[11px] font-semibold text-warning mb-0.5">Next to Test</p>
                       <p className="text-sm text-muted-foreground whitespace-pre-wrap">{nextSteps}</p>
                     </div>
                   )}
@@ -448,7 +456,7 @@ export default function Journal() {
                   {tab.key === "Loss" && <span className="w-2 h-2 rounded-full bg-destructive" />}
                   {tab.key === "Breakeven" && <span className="w-2 h-2 rounded-full bg-warning" />}
                   {tab.label}
-                  <span className="opacity-60 font-mono text-[10px]">
+                  <span className="opacity-60 font-mono text-[11px]">
                     {tab.key === "all" ? filtered.length : tab.key === "Win" ? wins : tab.key === "Loss" ? losses : be}
                   </span>
                 </button>
@@ -497,7 +505,7 @@ export default function Journal() {
           )}
 
           {/* Bottom bar */}
-          {journalTrades.length > 0 && <JournalBottomBar trades={journalTrades} />}
+          {journalTrades.length > 0 && <div className="hidden md:block"><JournalBottomBar trades={journalTrades} /></div>}
         </div>
 
         {/* Right Sidebar */}

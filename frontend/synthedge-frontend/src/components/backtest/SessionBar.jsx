@@ -20,13 +20,13 @@ export default function SessionBar({ session, stats, tradeCount, onComplete, onE
           <div className="flex items-center gap-2">
             <p className="text-sm font-semibold truncate">{session.name || "Untitled Session"}</p>
             <span className={cn(
-              "text-[9px] font-bold px-1.5 py-0.5 rounded-full flex-shrink-0",
+              "text-[10px] font-bold px-1.5 py-0.5 rounded-full flex-shrink-0",
               isCompleted ? "bg-muted text-muted-foreground" : "bg-success/15 text-success"
             )}>
               {isCompleted ? "Completed" : "Active"}
             </span>
           </div>
-          <div className="flex items-center gap-3 text-[10px] text-muted-foreground truncate">
+          <div className="flex items-center gap-3 text-[11px] text-muted-foreground truncate">
             {session.objective && (
               <span className="flex items-center gap-0.5 truncate">
                 <Target className="w-2.5 h-2.5" /> {session.objective}
@@ -40,15 +40,15 @@ export default function SessionBar({ session, stats, tradeCount, onComplete, onE
       {/* Compact live stats */}
       <div className="hidden sm:flex items-center gap-3 text-xs flex-shrink-0">
         <div className="text-center">
-          <p className="text-[9px] text-muted-foreground">Trades</p>
+          <p className="text-[10px] text-muted-foreground">Trades</p>
           <p className="font-bold text-sm">{tradeCount}</p>
         </div>
         <div className="text-center">
-          <p className="text-[9px] text-muted-foreground">Win%</p>
+          <p className="text-[10px] text-muted-foreground">Win%</p>
           <p className="font-bold text-sm">{stats?.total > 0 ? `${stats.winRate}%` : "—"}</p>
         </div>
         <div className="text-center">
-          <p className="text-[9px] text-muted-foreground">P/L</p>
+          <p className="text-[10px] text-muted-foreground">P/L</p>
           <p className={cn("font-bold text-sm flex items-center gap-0.5",
             stats?.totalPL > 0 ? "text-success" : stats?.totalPL < 0 ? "text-destructive" : ""
           )}>

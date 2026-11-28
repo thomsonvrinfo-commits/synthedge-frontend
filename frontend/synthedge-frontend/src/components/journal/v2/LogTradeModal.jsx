@@ -114,7 +114,7 @@ export default function LogTradeModal({ open, onClose, onSaved, editTrade, profi
                     <p className="text-xs text-muted-foreground mt-0.5">{opt.desc}</p>
                   </div>
                   {opt.comingSoon && (
-                    <span className="text-[10px] font-bold text-muted-foreground border border-border rounded-full px-2 py-0.5 flex-shrink-0">
+                    <span className="text-[11px] font-bold text-muted-foreground border border-border rounded-full px-2 py-0.5 flex-shrink-0">
                       Soon
                     </span>
                   )}
@@ -161,7 +161,7 @@ export default function LogTradeModal({ open, onClose, onSaved, editTrade, profi
                 <p className="text-xs text-muted-foreground mt-1">Supports Deriv, MT4, MT5, and generic CSV</p>
                 <button className="mt-4 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-semibold">Browse Files</button>
               </div>
-              <p className="text-[10px] text-muted-foreground text-center">Upload → Detect Broker → Preview Trades → Confirm Import</p>
+              <p className="text-[11px] text-muted-foreground text-center">Upload → Detect Broker → Preview Trades → Confirm Import</p>
             </div>
           )}
 
@@ -174,7 +174,7 @@ export default function LogTradeModal({ open, onClose, onSaved, editTrade, profi
                 <p className="text-xs text-muted-foreground mt-1">AI will extract symbol, entry, SL, TP, and direction.</p>
                 <button className="mt-4 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-semibold">Upload Screenshot</button>
               </div>
-              <p className="text-[10px] text-muted-foreground text-center">AI validates chart → Extracts data → You confirm before saving</p>
+              <p className="text-[11px] text-muted-foreground text-center">AI validates chart → Extracts data → You confirm before saving</p>
             </div>
           )}
         </div>

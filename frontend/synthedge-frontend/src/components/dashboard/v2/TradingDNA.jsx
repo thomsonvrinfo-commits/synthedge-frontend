@@ -61,7 +61,7 @@ export default function TradingDNA({ stats, trades = [] }) {
       <div className="grid grid-cols-2 gap-2">
         {dnaItems.map(item => (
           <div key={item.label} className="p-2.5 rounded-xl bg-secondary/40 border border-border/40">
-            <p className="text-[10px] text-muted-foreground mb-1">{item.label}</p>
+            <p className="text-[11px] text-muted-foreground mb-1">{item.label}</p>
             <div className="flex items-center gap-1.5">
               <div className={cn("w-1.5 h-1.5 rounded-full flex-shrink-0", item.dot)} />
               <p className={cn("text-xs font-bold truncate", item.color)}>{item.value}</p>

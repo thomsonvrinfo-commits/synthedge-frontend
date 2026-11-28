@@ -13,13 +13,11 @@ export default function Performance() {
     queryKey: ["brokerConnections", user?.id],
     queryFn: () => listConnections(),
     enabled: !!user?.id,
-    initialData: [],
   });
   const { data: trades = [] } = useQuery({
     queryKey: ["brokerTrades", user?.id],
     queryFn: () => listBrokerTrades({ limit: 1000 }),
     enabled: !!user?.id,
-    initialData: [],
   });
 
   const bySymbol = useMemo(() => {

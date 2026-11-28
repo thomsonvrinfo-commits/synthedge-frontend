@@ -1,5 +1,5 @@
 import { fetchDerivCandles, SYMBOL_MAP } from "@/lib/derivWebSocket";
-import { getAuthToken } from "@/api/client";
+import { authorizedFetch } from "@/api/client";
 
 const WORKER_BASE_URL = "https://synthedge-candles-api.thomsonvr-info.workers.dev";
 const SECONDS_TO_TIMEFRAME = {
@@ -58,29 +58,27 @@ async function fetchWorkerCandles(indexName, granularitySeconds, fromEpoch, toEp
     throw new Error(`No D1 mapping for index: ${indexName}`);
   }
 
-  console.log("INDEX RECEIVED:", indexName);
-  console.log("D1 SYMBOL SENT:", d1Symbol);
-  console.log("TIMEFRAME:", timeframe);
-  console.log("FROM:", fromEpoch);
-  console.log("TO:", toEpoch);
   const url = new URL(`${WORKER_BASE_URL}/candles`);
   url.searchParams.set("symbol", d1Symbol);
   url.searchParams.set("timeframe", timeframe);
   url.searchParams.set("from", String(fromEpoch));
   url.searchParams.set("to", String(toEpoch));
 
-  const token = getAuthToken();
-  const res = await fetch(url.toString(), {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  });
-  const data = await res.json();
+  // authorizedFetch refreshes the 15-minute access token when needed and retries once on a 401,
+  // so a long replay session no longer dies with "Not authenticated".
+  const res = await authorizedFetch(url.toString());
 
   if (res.status === 401) {
-    throw new Error("Not authenticated — please log in again to load historical data.");
+    // Only reached if the refresh itself failed — the session really is gone.
+    throw new Error("Your session has expired — please log in again to load historical data.");
   }
 
-  if (!res.ok) {
-    throw new Error(data.error || "Failed to load historical candles");
+  // Check the status BEFORE parsing: error pages / timeouts are not always JSON.
+  let data = null;
+  try { data = await res.json(); } catch { /* non-JSON body */ }
+
+  if (!res.ok || !data?.candles) {
+    throw new Error(data?.error || `Failed to load historical candles (HTTP ${res.status})`);
   }
 
   return data.candles.map(c => ({

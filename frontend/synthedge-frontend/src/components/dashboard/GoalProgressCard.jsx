@@ -49,7 +49,7 @@ export default function GoalProgressCard({ goals, stats, trades }) {
                   <span className="text-xs font-medium">{goal}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] text-muted-foreground">{hint}</span>
+                  <span className="text-[11px] text-muted-foreground">{hint}</span>
                   <span className="text-xs font-mono font-semibold">{Math.round(score)}%</span>
                 </div>
               </div>

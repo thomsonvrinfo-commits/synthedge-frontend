@@ -29,7 +29,7 @@ export default function ReplayControls({
             style={{ width: `${progress}%` }}
           />
         </div>
-        <span className="text-[10px] text-muted-foreground font-mono whitespace-nowrap">
+        <span className="text-[11px] text-muted-foreground font-mono whitespace-nowrap">
           {visibleCount} / {totalCount}
         </span>
       </div>
@@ -72,7 +72,7 @@ export default function ReplayControls({
 
         {/* Speed */}
         <div className="flex items-center gap-2 flex-1 min-w-[140px]">
-          <span className="text-[10px] text-muted-foreground whitespace-nowrap w-12">{speedLabel}</span>
+          <span className="text-[11px] text-muted-foreground whitespace-nowrap w-12">{speedLabel}</span>
           <Slider
             value={[1000 - speed]}
             max={950} min={0} step={50}

@@ -27,7 +27,7 @@ export default function SetupPerformanceCard({ setupMap = {} }) {
       {/* Header */}
       <div className="grid grid-cols-5 gap-1 px-1 pb-1 border-b border-border/50">
         {["Setup", "Win Rate", "Avg RR", "Net P/L", "Trades"].map(h => (
-          <span key={h} className="text-[10px] text-muted-foreground font-medium">{h}</span>
+          <span key={h} className="text-[11px] text-muted-foreground font-medium">{h}</span>
         ))}
       </div>
       <div className="space-y-0.5">
@@ -41,15 +41,15 @@ export default function SetupPerformanceCard({ setupMap = {} }) {
                   style={{ width: `${s.winRate}%` }}
                 />
               </div>
-              <span className={cn("text-[10px] font-mono w-8 flex-shrink-0", s.winRate >= 60 ? "text-emerald-500" : s.winRate >= 45 ? "text-warning" : "text-destructive")}>
+              <span className={cn("text-[11px] font-mono w-8 flex-shrink-0", s.winRate >= 60 ? "text-emerald-500" : s.winRate >= 45 ? "text-warning" : "text-destructive")}>
                 {s.winRate}%
               </span>
             </div>
-            <span className="text-[10px] font-mono text-muted-foreground">{s.avgRR ?? "—"}</span>
-            <span className={cn("text-[10px] font-mono font-semibold", s.pl >= 0 ? "text-emerald-500" : "text-destructive")}>
+            <span className="text-[11px] font-mono text-muted-foreground">{s.avgRR ?? "—"}</span>
+            <span className={cn("text-[11px] font-mono font-semibold", s.pl >= 0 ? "text-emerald-500" : "text-destructive")}>
               {s.pl >= 0 ? "+" : ""}${s.pl}
             </span>
-            <span className="text-[10px] text-muted-foreground">{s.total}</span>
+            <span className="text-[11px] text-muted-foreground">{s.total}</span>
           </div>
         ))}
       </div>

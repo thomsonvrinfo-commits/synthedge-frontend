@@ -1,3 +1,4 @@
+import { formatPrice } from "@/lib/formatPrice";
 import React from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,16 +24,16 @@ export default function TradeCard({ trade, onEdit, onDelete, onView }) {
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="font-semibold text-sm">{trade.synthetic_index}</span>
-              <Badge className={cn("text-[10px] px-1.5 py-0", rc.bg, rc.text, rc.border, "border")}>{trade.result}</Badge>
-              {trade.strategy && <Badge variant="secondary" className="text-[10px] px-1.5 py-0">{trade.strategy}</Badge>}
+              <Badge className={cn("text-[11px] px-1.5 py-0", rc.bg, rc.text, rc.border, "border")}>{trade.result}</Badge>
+              {trade.strategy && <Badge variant="secondary" className="text-[11px] px-1.5 py-0">{trade.strategy}</Badge>}
               {trade.rule_violations?.length > 0 && (
-                <Badge className="text-[10px] px-1.5 py-0 bg-destructive/15 text-destructive border border-destructive/30">
+                <Badge className="text-[11px] px-1.5 py-0 bg-destructive/15 text-destructive border border-destructive/30">
                   <AlertTriangle className="w-2.5 h-2.5 mr-1" />{trade.rule_violations.length} violation{trade.rule_violations.length > 1 ? "s" : ""}
                 </Badge>
               )}
             </div>
             <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground font-mono flex-wrap">
-              {trade.entry_price && <span>E: {trade.entry_price}</span>}
+              {trade.entry_price && <span>E: {formatPrice(trade.entry_price, trade.symbol)}</span>}
               {trade.exit_price && <span>X: {trade.exit_price}</span>}
               {trade.risk_reward_ratio && <span className="text-primary">RR: {trade.risk_reward_ratio}</span>}
               {trade.lot_size && <span>Lot: {trade.lot_size}</span>}
@@ -58,7 +59,7 @@ export default function TradeCard({ trade, onEdit, onDelete, onView }) {
           )}>
             {trade.profit_loss != null ? (trade.profit_loss >= 0 ? "+" : "") + trade.profit_loss.toFixed(2) : "—"}
           </span>
-          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity" onClick={e => e.stopPropagation()}>
+          <div className="flex items-center gap-1 opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity" onClick={e => e.stopPropagation()}>
             <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onView(trade)}>
               <Eye className="w-3.5 h-3.5" />
             </Button>

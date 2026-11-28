@@ -24,7 +24,7 @@ export default function SessionPerformanceCard({ sessionMap = {} }) {
         {/* Header */}
         <div className="grid grid-cols-5 gap-2 px-2 pb-1.5">
           {["Session", "Win Rate", "Avg RR", "Net P/L", "Trades"].map(h => (
-            <span key={h} className="text-[10px] text-muted-foreground font-medium">{h}</span>
+            <span key={h} className="text-[11px] text-muted-foreground font-medium">{h}</span>
           ))}
         </div>
         {entries.map(e => (

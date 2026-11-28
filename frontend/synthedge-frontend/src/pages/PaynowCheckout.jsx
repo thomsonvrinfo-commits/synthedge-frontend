@@ -9,6 +9,7 @@
  * state while webhook activation is being completed.
  */
 
+import { authorizedFetch } from "@/api/client";
 import React, { useState, useEffect, useRef } from "react";
 import { pollPaynow } from "@/api/billing";
 import { createPaymentRecord } from "@/api/subscription";
@@ -179,7 +180,7 @@ export default function PaynowCheckout() {
       }
 
       // 2. Initiate Paynow using that payment record ID.
-      const response = await fetch(PAYNOW_WORKER_URL, {
+      const response = await authorizedFetch(PAYNOW_WORKER_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

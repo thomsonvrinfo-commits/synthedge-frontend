@@ -55,7 +55,7 @@ export default function ReplayHeader({
             key={t.value}
             onClick={() => onGranularityChange(t.value)}
             className={cn(
-              "px-2 py-0.5 rounded text-[10px] font-semibold transition-all whitespace-nowrap min-w-[28px] min-h-[24px]",
+              "px-2 py-0.5 rounded text-[11px] font-semibold transition-all whitespace-nowrap min-w-[28px] min-h-[24px]",
               granularity === t.value
                 ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:text-foreground"

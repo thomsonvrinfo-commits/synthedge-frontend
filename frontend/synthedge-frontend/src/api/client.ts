@@ -357,6 +357,35 @@ export const apiClient = {
     }),
 };
 
+/**
+ * fetch() for endpoints that live outside apiClient (other Workers, streaming responses).
+ *
+ * The access token only lives 15 minutes. apiClient already refreshes it transparently, but
+ * code that called fetch() by hand (candle loader, AI stream) did not, so after ~15 minutes
+ * on a page the next request failed with 401 ("Not authenticated"). This helper:
+ *   1. makes sure the stored token is still valid before sending (refreshing if not),
+ *   2. on a 401 refreshes once via the HttpOnly cookie and retries once,
+ *   3. only tells the app the session is gone if the refresh itself fails.
+ */
+export async function authorizedFetch(input: string, init: RequestInit = {}): Promise<Response> {
+  const send = (token: string | null) => {
+    const headers = new Headers(init.headers);
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+    return fetch(input, { ...init, headers });
+  };
+
+  let res = await send(await restoreAuthSession());
+  if (res.status === 401) {
+    const fresh = await performRefresh();
+    if (fresh) {
+      res = await send(fresh);
+    } else {
+      notifyUnauthorized();
+    }
+  }
+  return res;
+}
+
 export {
   AUTH_API_URL,
   ENTITY_API_URL,

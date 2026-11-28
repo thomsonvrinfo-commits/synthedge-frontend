@@ -15,7 +15,7 @@
  * EventSource can only do unauthenticated GET, and this needs a POST body
  * plus an Authorization header.
  */
-import { apiClient, ENTITY_API_URL, getAuthToken } from "@/api/client";
+import { apiClient, ENTITY_API_URL, authorizedFetch } from "@/api/client";
 
 export async function listConversations() {
   return apiClient.get("/ai/conversations");
@@ -42,11 +42,10 @@ export async function deleteConversation(id) {
 export async function streamMessage(conversationId, message, { onDelta, onDone, onError }) {
   let res;
   try {
-    res = await fetch(`${ENTITY_API_URL}/ai/conversations/${conversationId}/messages`, {
+    res = await authorizedFetch(`${ENTITY_API_URL}/ai/conversations/${conversationId}/messages`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${getAuthToken() ?? ""}`,
       },
       body: JSON.stringify({ message }),
     });

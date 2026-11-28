@@ -33,10 +33,10 @@ export default function FloatingZoomControls({ onZoomIn, onZoomOut, onReset, onF
     onTouchEnd: stopHold,
   });
 
-  const btnClass = "flex items-center justify-center w-7 h-7 rounded-lg bg-card/90 backdrop-blur-sm border border-border hover:bg-secondary hover:border-primary/50 active:scale-90 transition-all text-muted-foreground hover:text-foreground select-none";
+  const btnClass = "flex items-center justify-center w-10 h-10 md:w-7 md:h-7 rounded-lg bg-card/90 backdrop-blur-sm border border-border hover:bg-secondary hover:border-primary/50 active:scale-90 transition-all text-muted-foreground hover:text-foreground select-none";
 
   return (
-    <div className="absolute bottom-4 right-4 z-20 flex flex-col gap-1 opacity-40 hover:opacity-95 transition-opacity">
+    <div className="absolute bottom-4 right-4 z-20 flex flex-col gap-1 opacity-90 [@media(hover:hover)]:opacity-40 hover:opacity-95 transition-opacity">
       <button
         {...holdProps(onZoomIn)}
         title="Zoom In [+] — hold to continue"

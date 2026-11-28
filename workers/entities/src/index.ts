@@ -17,6 +17,8 @@
 //   POST   /uploads                            (Milestone 3 — R2-backed trade
 //   GET    /uploads/:userId/:filename            screenshot storage; GET is
 //                                                 public — see handlers/uploads.ts)
+//   POST   /account/delete                     (permanent account + data deletion;
+//                                                 re-authenticates with the password)
 //   GET    /broker/connections                 (Milestone 4 — Deriv/MT5 sync;
 //   POST   /broker/connect/deriv                 see src/broker/* for the
 //   POST   /broker/connect/mt5                    ported Deriv WS + MetaAPI
@@ -54,6 +56,7 @@ import {
   createPaymentRecord,
 } from "./handlers/subscription";
 import { postUpload, getUpload } from "./handlers/uploads";
+import { deleteAccount } from "./handlers/account";
 import {
   listConnections,
   connectDeriv,
@@ -66,6 +69,7 @@ import {
   resolveSyncDeps,
 } from "./handlers/broker";
 import { syncAllConnections } from "./broker/sync";
+import { configureDerivAppId } from "./broker/derivClient";
 import {
   listConversationsHandler,
   createConversationHandler,
@@ -170,6 +174,9 @@ async function router(request: Request, env: Env, ctx?: ExecutionContext): Promi
   // -- /uploads (POST only here — GET is handled above, before the auth gate) --
   if (path === "/uploads" && method === "POST") return postUpload(request, env, user);
 
+  // -- /account ----------------------------------------------------------
+  if (path === "/account/delete" && method === "POST") return deleteAccount(request, env, user);
+
   // -- /broker -----------------------------------------------------------
   if (path === "/broker/connections" && method === "GET") return listConnections(env, user);
   if (path === "/broker/connect/deriv" && method === "POST") return connectDeriv(request, env, user);
@@ -201,6 +208,7 @@ async function router(request: Request, env: Env, ctx?: ExecutionContext): Promi
 
 export default {
   async fetch(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
+    configureDerivAppId(env.DERIV_APP_ID);
     try {
       const response = await router(request, env, ctx);
       return withSecurityHeaders(withCors(response, request));
@@ -219,6 +227,7 @@ export default {
   // fake Deriv/MetaAPI clients — verify actual cron firing + live sync
   // after deploying with real BROKER_ENC_KEY / METAAPI_TOKEN secrets.
   async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
+    configureDerivAppId(env.DERIV_APP_ID);
     ctx.waitUntil(
       syncAllConnections(env, resolveSyncDeps(env)).then((results) => {
         const errors = results.filter((r) => r.error).length;

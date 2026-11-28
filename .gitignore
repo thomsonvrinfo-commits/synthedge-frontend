@@ -4,3 +4,7 @@ dist/
 *.log
 .env
 .env.*
+
+# local Worker secrets — never commit (use .dev.vars.example as the template)
+.dev.vars
+**/.dev.vars

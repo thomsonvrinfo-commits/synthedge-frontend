@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { cn } from "@/lib/utils";
 import { X, RotateCcw, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { INDICATOR_CATALOG } from "@/lib/indicatorEngine";
+import { INDICATOR_CATALOG, nextCustomColor, cycleCustomColor } from "@/lib/indicatorEngine";
 
 const INDICATOR_CATEGORIES = ["Trend", "Momentum", "Volatility", "Volume"];
 
@@ -42,7 +42,7 @@ export function useChartSettings() {
   return { settings, updateSettings };
 }
 
-export default function ChartSettingsDrawer({ open, onClose, settings, onUpdate, activeIndicators, onIndicatorsChange }) {
+export default function ChartSettingsDrawer({ open, onClose, settings, onUpdate, activeIndicators, onIndicatorsChange, volumeSupported = true }) {
   const [customType, setCustomType] = useState("ema");
   const [customPeriod, setCustomPeriod] = useState("");
   const [tab, setTab] = useState("appearance");
@@ -91,14 +91,14 @@ export default function ChartSettingsDrawer({ open, onClose, settings, onUpdate,
     </div>
   );
 
-  const CUSTOM_MA_COLORS = ["hsl(210, 90%, 60%)", "hsl(30, 90%, 60%)", "hsl(140, 70%, 50%)", "hsl(280, 70%, 65%)"];
   const customIndicators = (activeIndicators || []).filter(entry => typeof entry !== "string");
 
   const handleAddCustomMA = () => {
     const period = parseInt(customPeriod, 10);
     if (!period || period < 1 || period > 1000) return;
     const id = `custom-${customType}-${period}-${Date.now()}`;
-    const color = CUSTOM_MA_COLORS[customIndicators.length % CUSTOM_MA_COLORS.length];
+    // Next palette colour not already used by another indicator (no more blue-next-to-cyan clashes)
+    const color = nextCustomColor(activeIndicators || []);
     const newIndicator = {
       id, type: customType, period, color,
       label: `${customType.toUpperCase()} ${period}`,
@@ -113,7 +113,7 @@ export default function ChartSettingsDrawer({ open, onClose, settings, onUpdate,
   };
 
   return (
-    <div className="absolute top-0 right-0 bottom-0 w-72 bg-card border-l border-border z-30 flex flex-col shadow-2xl">
+    <div className="absolute top-0 right-0 bottom-0 w-[min(18rem,88vw)] bg-card border-l border-border z-30 flex flex-col shadow-2xl">
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-border flex-shrink-0">
         <h3 className="text-sm font-semibold">Chart Settings</h3>
@@ -168,7 +168,7 @@ export default function ChartSettingsDrawer({ open, onClose, settings, onUpdate,
             {/* Chart Options */}
             <div>
               <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Chart Options</h4>
-              <Toggle label="Show Volume" field="showVolume" />
+              {volumeSupported && <Toggle label="Show Volume" field="showVolume" />}
               <Toggle label="Show Grid"   field="showGrid" />
               <Toggle label="Crosshair"   field="crosshairEnabled" />
             </div>
@@ -179,11 +179,11 @@ export default function ChartSettingsDrawer({ open, onClose, settings, onUpdate,
           <div>
             <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Active Indicators</h4>
             {INDICATOR_CATEGORIES.map(cat => {
-              const items = Object.values(INDICATOR_CATALOG).filter(i => i.category === cat);
+              const items = Object.values(INDICATOR_CATALOG).filter(i => i.category === cat && (volumeSupported || i.category !== "Volume"));
               if (!items.length) return null;
               return (
                 <div key={cat} className="mb-4">
-                  <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider mb-1">{cat}</p>
+                  <p className="text-[11px] text-muted-foreground font-semibold uppercase tracking-wider mb-1">{cat}</p>
                   {items.map(ind => {
                     const active = (activeIndicators || []).includes(ind.id);
                     return (
@@ -209,12 +209,19 @@ export default function ChartSettingsDrawer({ open, onClose, settings, onUpdate,
 
             {/* Custom Moving Average */}
             <div className="mb-2 pt-2 border-t border-border/50">
-              <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider mb-2">Custom Moving Average</p>
+              <p className="text-[11px] text-muted-foreground font-semibold uppercase tracking-wider mb-2">Custom Moving Average</p>
 
               {customIndicators.map(ind => (
                 <div key={ind.id} className="flex items-center justify-between px-2 py-1.5 rounded-lg text-xs mb-0.5">
                   <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: ind.color }} />
+                    <button
+                      type="button"
+                      title="Change colour"
+                      onClick={() => onIndicatorsChange((activeIndicators || []).map(e => (typeof e !== "string" && e.id === ind.id) ? { ...e, color: cycleCustomColor(e.color) } : e))}
+                      className="w-4 h-4 flex items-center justify-center flex-shrink-0"
+                    >
+                      <span className="w-2.5 h-2.5 rounded-full" style={{ background: ind.color }} />
+                    </button>
                     <span className="text-foreground">{ind.label}</span>
                   </div>
                   <button onClick={() => handleRemoveCustomMA(ind.id)} className="text-muted-foreground hover:text-destructive">
@@ -230,7 +237,7 @@ export default function ChartSettingsDrawer({ open, onClose, settings, onUpdate,
                       key={t}
                       onClick={() => setCustomType(t)}
                       className={cn(
-                        "px-2 py-1.5 text-[10px] font-semibold uppercase",
+                        "px-2 py-1.5 text-[11px] font-semibold uppercase",
                         customType === t ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"
                       )}
                     >

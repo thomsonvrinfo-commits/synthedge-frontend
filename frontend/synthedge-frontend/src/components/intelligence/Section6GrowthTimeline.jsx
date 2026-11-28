@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { LineChart, Line, ResponsiveContainer, Tooltip } from "recharts";
+import { LineChart, Line, ResponsiveContainer } from "recharts";
 import { cn } from "@/lib/utils";
 import SectionHeader from "./SectionHeader";
 import { subDays, isAfter } from "date-fns";
@@ -96,11 +96,11 @@ export default function Section6GrowthTimeline({ trades }) {
           const isPos = delta >= 0;
           return (
             <div key={m.key} className="text-center">
-              <p className="text-[9px] text-muted-foreground uppercase tracking-wide mb-1">{m.label}</p>
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-1">{m.label}</p>
               <p className="text-sm font-black" style={{ color: m.color }}>{m.format(curr[m.key])}</p>
               <MiniSparkline data={buildSparkline(m.key)} color={m.color} />
               {prev[m.key] !== undefined && (
-                <p className={cn("text-[9px] mt-0.5", isPos ? "text-emerald-500" : "text-destructive")}>
+                <p className={cn("text-[10px] mt-0.5", isPos ? "text-emerald-500" : "text-destructive")}>
                   {isPos ? "↑" : "↓"} {Math.abs(m.key === "avgRR" ? delta.toFixed(2) : Math.round(delta))}
                 </p>
               )}
@@ -112,15 +112,15 @@ export default function Section6GrowthTimeline({ trades }) {
       {/* 30 days ago vs today */}
       <div className="grid grid-cols-3 gap-3">
         <div className="p-3 rounded-xl bg-secondary/30 border border-border/50">
-          <p className="text-[10px] text-muted-foreground mb-2">30 Days Ago</p>
-          {prevWeakness && <><p className="text-[10px] text-muted-foreground">Biggest Weakness:</p><p className="text-xs font-bold capitalize">{prevWeakness[0]}</p><p className="text-[10px] text-muted-foreground">Score: {typeof prevWeakness[1] === "number" ? Math.round(prevWeakness[1]) : prevWeakness[1]}</p></>}
+          <p className="text-[11px] text-muted-foreground mb-2">30 Days Ago</p>
+          {prevWeakness && <><p className="text-[11px] text-muted-foreground">Biggest Weakness:</p><p className="text-xs font-bold capitalize">{prevWeakness[0]}</p><p className="text-[11px] text-muted-foreground">Score: {typeof prevWeakness[1] === "number" ? Math.round(prevWeakness[1]) : prevWeakness[1]}</p></>}
         </div>
         <div className="p-3 rounded-xl bg-secondary/30 border border-border/50">
-          <p className="text-[10px] text-muted-foreground mb-2">Today</p>
-          {currWeakness && <><p className="text-[10px] text-muted-foreground">Biggest Weakness:</p><p className="text-xs font-bold capitalize">{currWeakness[0]}</p><p className="text-[10px] text-muted-foreground">Score: {typeof currWeakness[1] === "number" ? Math.round(currWeakness[1]) : currWeakness[1]}</p></>}
+          <p className="text-[11px] text-muted-foreground mb-2">Today</p>
+          {currWeakness && <><p className="text-[11px] text-muted-foreground">Biggest Weakness:</p><p className="text-xs font-bold capitalize">{currWeakness[0]}</p><p className="text-[11px] text-muted-foreground">Score: {typeof currWeakness[1] === "number" ? Math.round(currWeakness[1]) : currWeakness[1]}</p></>}
         </div>
         <div className="p-3 rounded-xl bg-primary/8 border border-primary/20">
-          <p className="text-[10px] font-semibold text-primary mb-1">✦ AI Insight</p>
+          <p className="text-[11px] font-semibold text-primary mb-1">✦ AI Insight</p>
           <p className="text-[11px] text-muted-foreground leading-relaxed">{aiInsight}</p>
         </div>
       </div>

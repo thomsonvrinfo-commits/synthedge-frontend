@@ -31,8 +31,8 @@ export default function SetupPerformanceTable({ setupMap }) {
               <div className="flex items-center justify-between mb-1">
                 <span className="text-xs font-medium truncate">{s.name}</span>
                 <div className="flex items-center gap-3 flex-shrink-0">
-                  <span className="text-[10px] text-muted-foreground">{s.total}T</span>
-                  {s.avgRR && <span className="text-[10px] text-primary font-mono">RR {s.avgRR}</span>}
+                  <span className="text-[11px] text-muted-foreground">{s.total}T</span>
+                  {s.avgRR && <span className="text-[11px] text-primary font-mono">RR {s.avgRR}</span>}
                   <span className={cn("text-xs font-mono font-semibold", s.pl >= 0 ? "text-success" : "text-destructive")}>
                     {s.pl >= 0 ? "+" : ""}{s.pl}
                   </span>
@@ -45,7 +45,7 @@ export default function SetupPerformanceTable({ setupMap }) {
                     style={{ width: `${s.winRate}%` }}
                   />
                 </div>
-                <span className="text-[10px] font-mono text-muted-foreground w-10 text-right">{s.winRate}%</span>
+                <span className="text-[11px] font-mono text-muted-foreground w-10 text-right">{s.winRate}%</span>
               </div>
             </div>
           </div>

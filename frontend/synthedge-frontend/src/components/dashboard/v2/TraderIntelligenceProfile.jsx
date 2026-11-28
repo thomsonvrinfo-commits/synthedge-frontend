@@ -30,7 +30,7 @@ export default function TraderIntelligenceProfile({ tradeCount = 0 }) {
             style={{ width: `${pct}%` }}
           />
         </div>
-        <div className="flex justify-between text-[10px] text-muted-foreground">
+        <div className="flex justify-between text-[11px] text-muted-foreground">
           <span>{tradeCount} trades logged</span>
           <span>100 trades for full profile</span>
         </div>
@@ -54,17 +54,17 @@ export default function TraderIntelligenceProfile({ tradeCount = 0 }) {
               <div className="flex items-center gap-2">
                 {unlocked
                   ? <div className="w-4 h-4 rounded-full bg-primary/15 flex items-center justify-center">
-                      <span className="text-primary text-[9px]">✓</span>
+                      <span className="text-primary text-[10px]">✓</span>
                     </div>
                   : <Lock className="w-3.5 h-3.5 opacity-50" />
                 }
                 <span className="font-medium">{item.label}</span>
               </div>
               {!unlocked && (
-                <span className="text-[10px] font-mono">{remaining} more trades</span>
+                <span className="text-[11px] font-mono">{remaining} more trades</span>
               )}
               {unlocked && (
-                <span className="text-[10px] text-emerald-600 font-semibold">Unlocked</span>
+                <span className="text-[11px] text-emerald-600 font-semibold">Unlocked</span>
               )}
             </div>
           );

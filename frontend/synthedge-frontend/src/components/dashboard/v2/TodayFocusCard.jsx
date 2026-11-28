@@ -75,7 +75,7 @@ export default function TodayFocusCard({ stats, trades = [] }) {
                 "w-4 h-4 rounded-full flex-shrink-0 border flex items-center justify-center",
                 done ? "bg-emerald-500 border-emerald-500" : "border-border"
               )}>
-                {done && <span className="text-white text-[9px]">✓</span>}
+                {done && <span className="text-white text-[10px]">✓</span>}
               </div>
               <span className={cn("font-medium leading-tight", done && "line-through")}>{item.text}</span>
             </button>

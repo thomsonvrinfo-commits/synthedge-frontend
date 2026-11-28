@@ -15,5 +15,10 @@ export default defineConfig({
   },
   plugins: [
     react(),
-  ]
+  ],
+  // Unit tests cover pure logic (trade engine, R maths, time anchoring) — no DOM needed.
+  test: {
+    environment: 'node',
+    include: ['src/**/*.test.{js,jsx,ts}'],
+  },
 });

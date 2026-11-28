@@ -179,7 +179,18 @@ export function hitTestPositionHandles(pos, mx, my, transform) {
 
 // ─── Drag apply ─────────────────────────────────────────────────────────────
 
-export function applyDrag(obj, handleKey, dPrice, dIndex) {
+/**
+ * @param lockState  null | "active" | "closed" — lifecycle lock for position (trade) objects.
+ *   "closed": the trade is finished — nothing may change.
+ *   "active": the trade is live — entry price, entry time and the box body are frozen. Only the
+ *             SL / TP price handles (and the right edge, which is cosmetic) may move.
+ *   Moving a live trade's entry would rewrite history (hindsight entries) and corrupt the journal.
+ */
+export function applyDrag(obj, handleKey, dPrice, dIndex, lockState = null) {
+  if (obj.type === "position" && lockState) {
+    if (lockState === "closed") return obj;
+    if (handleKey !== "T" && handleKey !== "S" && handleKey !== "RR") return obj;
+  }
   switch (obj.type) {
     case "hline":
       return { ...obj, price: obj.price + dPrice };

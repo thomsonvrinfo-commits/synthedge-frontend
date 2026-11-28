@@ -62,6 +62,19 @@ export function createFakeD1(schemaPath: string | string[]): D1Database {
   }
 
   const fake = {
+    // D1 batch(): all statements run atomically (here: one SQLite transaction).
+    async batch(statements: any[]) {
+      db.exec('BEGIN');
+      try {
+        const results = [];
+        for (const s of statements) results.push(await s.run());
+        db.exec('COMMIT');
+        return results;
+      } catch (err) {
+        db.exec('ROLLBACK');
+        throw err;
+      }
+    },
     prepare(query: string) {
       let bound: unknown[] = [];
       const statement = {
@@ -110,7 +123,7 @@ export function createFakeKV(): KVNamespace {
  * buffer directly (candles-worker's fixture data). Test-only; never
  * imported by production code.
  */
-export function createFakeR2(): R2Bucket & { __put: (key: string, buffer: ArrayBuffer) => void } {
+export function createFakeR2(): R2Bucket & { __put: (key: string, buffer: ArrayBuffer) => void; __keys: () => string[] } {
   interface StoredObject {
     buffer: ArrayBuffer;
     contentType?: string;
@@ -139,15 +152,23 @@ export function createFakeR2(): R2Bucket & { __put: (key: string, buffer: ArrayB
       store.set(key, { buffer, contentType: options?.httpMetadata && "contentType" in options.httpMetadata ? (options.httpMetadata as { contentType?: string }).contentType : undefined });
       return null as unknown as R2Object;
     },
-    async delete(key: string) {
-      store.delete(key);
+    async delete(keyOrKeys: string | string[]) {
+      for (const key of Array.isArray(keyOrKeys) ? keyOrKeys : [keyOrKeys]) store.delete(key);
+    },
+    async list(options?: { prefix?: string }) {
+      const prefix = options?.prefix ?? "";
+      const objects = [...store.keys()].filter((k) => k.startsWith(prefix)).map((key) => ({ key }));
+      return { objects, truncated: false } as unknown as R2Objects;
     },
     __put(key: string, buffer: ArrayBuffer) {
       store.set(key, { buffer });
     },
+    __keys() {
+      return [...store.keys()];
+    },
   };
 
-  return bucket as unknown as R2Bucket & { __put: (key: string, buffer: ArrayBuffer) => void };
+  return bucket as unknown as R2Bucket & { __put: (key: string, buffer: ArrayBuffer) => void; __keys: () => string[] };
 }
 
 /** Gzip-compresses a JS value to an ArrayBuffer, matching how real candle fixtures are stored in R2. */

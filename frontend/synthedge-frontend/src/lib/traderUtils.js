@@ -1,10 +1,11 @@
 // Shared analytics computations used across the app
 import { isMissingVolume } from "@/lib/symbolSpecs";
+import { computeRStats } from "@/lib/tradeMetrics";
 
 export function computeStats(trades) {
   if (!trades || !trades.length) return {
-    total: 0, wins: 0, losses: 0, be: 0, winRate: 0, totalPL: 0,
-    avgRR: 0, avgExecution: 0, disciplineScore: 0, bestSetup: null,
+    total: 0, wins: 0, losses: 0, be: 0, winRate: 0, totalPL: 0, plTradeCount: 0,
+    avgRR: 0, avgR: 0, avgWinR: 0, avgLossR: 0, expectancyR: 0, realizedCount: 0, avgExecution: 0, disciplineScore: 0, bestSetup: null,
     worstSession: null, bestSession: null, missingVolumeCount: 0,
   };
 
@@ -16,6 +17,9 @@ export function computeStats(trades) {
   const missingVolumeCount = trades.filter(isMissingVolume).length;
   const plTrades = trades.filter(t => !isMissingVolume(t) && (t.pl ?? t.profit_loss) != null);
   const totalPL = plTrades.reduce((s, t) => s + (t.pl ?? t.profit_loss ?? 0), 0);
+
+  // Planned RR (setup quality) vs realized R (what actually happened) — different numbers.
+  const rStats = computeRStats(trades);
 
   // Support both canonical (rr) and legacy (risk_reward_ratio) fields
   const rrTrades = trades.filter(t => (t.rr ?? t.risk_reward_ratio) != null);
@@ -76,10 +80,17 @@ export function computeStats(trades) {
 
   return {
     total: trades.length, wins, losses, be,
-    winRate: parseFloat(((wins / trades.length) * 100).toFixed(1)),
+    // Win rate = wins / (wins + losses). Breakeven trades are reported separately (`be`).
+    winRate: (wins + losses) > 0 ? parseFloat(((wins / (wins + losses)) * 100).toFixed(1)) : 0,
     totalPL: parseFloat(totalPL.toFixed(2)),
+    plTradeCount: plTrades.length,
     missingVolumeCount,
-    avgRR: parseFloat(avgRR.toFixed(2)),
+    avgRR: parseFloat(avgRR.toFixed(2)),            // planned
+    avgR: rStats.avgR,                              // realized
+    avgWinR: rStats.avgWinR,
+    avgLossR: rStats.avgLossR,
+    expectancyR: rStats.expectancyR,
+    realizedCount: rStats.realizedCount,
     avgExecution: parseFloat(avgExecution.toFixed(1)),
     disciplineScore: parseFloat(disciplineScore.toFixed(0)),
     violationCount,

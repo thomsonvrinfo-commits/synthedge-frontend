@@ -93,7 +93,6 @@ export default function QuickLogForm({ onSaved, onClose }) {
     queryKey: ["trades", "liveCount", user?.id],
     queryFn: () => listTrades({ dataset: "LIVE", limit: 60 }),
     enabled: !!user?.id,
-    initialData: [],
     staleTime: 30 * 1000,
   });
   const liveTrades = existingTrades;

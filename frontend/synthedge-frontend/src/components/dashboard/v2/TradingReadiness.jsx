@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { CheckCircle2, AlertTriangle, Shield, Edit3, RefreshCw, ChevronDown, ChevronUp } from "lucide-react";
+import { CheckCircle2, Shield, Edit3, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 
@@ -148,14 +148,14 @@ export default function TradingReadiness() {
             <Shield className="w-4 h-4 text-primary" />
             <h3 className="text-sm font-semibold">Trading Readiness</h3>
           </div>
-          <button onClick={handleReset} className="text-[10px] text-muted-foreground hover:text-foreground flex items-center gap-1">
+          <button onClick={handleReset} className="text-[11px] text-muted-foreground hover:text-foreground flex items-center gap-1">
             <RefreshCw className="w-3 h-3" /> Re-check
           </button>
         </div>
         <div className="flex items-center gap-3">
           <div className="flex flex-col items-center">
             <span className="text-3xl font-black" style={{ color: c.color }}>{d.score}</span>
-            <span className="text-[10px] text-muted-foreground">/100</span>
+            <span className="text-[11px] text-muted-foreground">/100</span>
           </div>
           <div className="flex-1">
             <span className={cn("text-xs font-bold px-2 py-0.5 rounded-full border", c.bg, c.textColor)}>✓ {c.label}</span>
@@ -164,16 +164,16 @@ export default function TradingReadiness() {
         </div>
         <div className="grid grid-cols-2 gap-2">
           <div className="p-2 rounded-lg bg-emerald-500/8 border border-emerald-500/20">
-            <p className="text-[10px] text-muted-foreground">Top Positive</p>
+            <p className="text-[11px] text-muted-foreground">Top Positive</p>
             <p className="text-xs font-bold text-emerald-600">{topDriver?.label || "—"}</p>
           </div>
           <div className="p-2 rounded-lg bg-destructive/8 border border-destructive/20">
-            <p className="text-[10px] text-muted-foreground">Top Risk</p>
+            <p className="text-[11px] text-muted-foreground">Top Risk</p>
             <p className="text-xs font-bold text-destructive">{topRisk || "None"}</p>
           </div>
         </div>
         {validUntil && (
-          <p className="text-[10px] text-muted-foreground text-center">
+          <p className="text-[11px] text-muted-foreground text-center">
             Valid until {validUntil.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
           </p>
         )}
@@ -190,8 +190,8 @@ export default function TradingReadiness() {
           <Shield className="w-4 h-4 text-primary" />
           <h3 className="text-sm font-semibold">Trading Readiness</h3>
         </div>
-        <p className="text-xs text-muted-foreground">Are you ready to trade live today?</p>
-        <div className="flex-1 flex flex-col items-center justify-center gap-3 py-4">
+        <p className="hidden sm:block text-xs text-muted-foreground">Are you ready to trade live today?</p>
+        <div className="hidden sm:flex flex-1 flex-col items-center justify-center gap-3 py-4">
           <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center">
             <CheckCircle2 className="w-8 h-8 text-primary" />
           </div>
@@ -202,7 +202,7 @@ export default function TradingReadiness() {
           onClick={() => setShowModal(true)}
           className="w-full py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
         >
-          Start Readiness Check
+          Daily check-in
         </button>
       </div>
     );
@@ -221,7 +221,7 @@ export default function TradingReadiness() {
 
       {/* AI Recommendation preview */}
       <div className="p-2.5 rounded-xl bg-primary/8 border border-primary/20">
-        <p className="text-[10px] font-semibold text-primary mb-1">✦ AI Recommendation</p>
+        <p className="text-[11px] font-semibold text-primary mb-1">✦ AI Recommendation</p>
         <p className="text-[11px] text-foreground leading-relaxed">{getAIRecommendation(scores, drivers, selectedRisks)}</p>
       </div>
 
@@ -229,7 +229,7 @@ export default function TradingReadiness() {
       <div>
         <div className="flex items-center justify-between mb-2">
           <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Readiness Drivers</p>
-          <button onClick={() => setShowDrivers(p => !p)} className="flex items-center gap-1 text-[10px] text-primary">
+          <button onClick={() => setShowDrivers(p => !p)} className="flex items-center gap-1 text-[11px] text-primary">
             <Edit3 className="w-3 h-3" /> Edit Drivers
           </button>
         </div>
@@ -264,7 +264,7 @@ export default function TradingReadiness() {
         <div className="flex flex-wrap gap-1.5">
           {RISK_FLAGS.map(r => (
             <button key={r} onClick={() => toggleRisk(r)}
-              className={cn("text-[10px] px-2 py-1 rounded-lg border transition-all",
+              className={cn("text-[11px] px-2 py-1 rounded-lg border transition-all",
                 selectedRisks.includes(r)
                   ? "bg-destructive/15 border-destructive/40 text-destructive font-medium"
                   : "bg-secondary/30 border-border/40 text-muted-foreground hover:border-border"
@@ -279,7 +279,7 @@ export default function TradingReadiness() {
         className="w-full py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors mt-auto">
         ✓ Update Readiness Check-In
       </button>
-      <p className="text-[10px] text-muted-foreground text-center">Your check-in is private and helps improve your performance insights.</p>
+      <p className="text-[11px] text-muted-foreground text-center">Your check-in is private and helps improve your performance insights.</p>
     </div>
   );
 }

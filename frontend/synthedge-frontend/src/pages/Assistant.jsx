@@ -1,14 +1,15 @@
-import React, { useState } from "react";
+import React from "react";
 import { listTrades } from "@/api/trades";
 import { getMyProfileAsList } from "@/api/profile";
 import { useQuery } from "@tanstack/react-query";
-import { RefreshCw, Sparkles, Info, ArrowLeft, Lock, Crown } from "lucide-react";
+import { Sparkles, Lock, Crown, ChevronDown } from "lucide-react";
 import { Link } from "react-router-dom";
 import { computeStats } from "@/lib/traderUtils";
 import { subDays, isAfter } from "date-fns";
 import { useDataset } from "@/hooks/useDataset";
 import { useProAccess } from "@/hooks/useProAccess";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 import KPICard from "@/components/intelligence/KPICard";
 import Section1ExecSummary from "@/components/intelligence/Section1ExecSummary";
@@ -19,23 +20,37 @@ import Section5ActionPlan from "@/components/intelligence/Section5ActionPlan";
 import Section6GrowthTimeline from "@/components/intelligence/Section6GrowthTimeline";
 import Section7Achievements from "@/components/intelligence/Section7Achievements";
 
+// A collapsible block: on phones the deeper sections start closed so the page opens short;
+// on larger screens everything is open and the toggle row is hidden.
+function Fold({ title, open, children }) {
+  return (
+    <details open={open} className="group">
+      <summary className="md:hidden list-none flex items-center justify-between px-4 min-h-[48px] rounded-xl border border-border/60 bg-card text-sm font-semibold cursor-pointer [&::-webkit-details-marker]:hidden">
+        {title}
+        <ChevronDown className="w-4 h-4 text-muted-foreground transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="mt-3 md:mt-0">{children}</div>
+    </details>
+  );
+}
+
 export default function Assistant() {
-  const [refreshKey, setRefreshKey] = useState(0);
+  const isMobile = useIsMobile();
   const { filterTrades } = useDataset();
   const { isPro, isLoading: subLoading } = useProAccess();
   const { user, isLoading: userLoading } = useCurrentUser();
 
-  const { data: allTrades = [], isLoading, isFetching } = useQuery({
-    queryKey: ["trades", refreshKey, user?.id],
-    queryFn: () => listTrades({ limit: 500 }),
+  // Same cache entry as Journal / Dashboard, so opening this page after logging trades is instant and current.
+  const { data: allTrades = [], isPending: isLoading } = useQuery({
+    queryKey: ["trades", user?.id],
+    queryFn: () => listTrades({ limit: 1000 }),
     enabled: !!user?.id,
-    staleTime: 30 * 1000,
+    staleTime: 5 * 60 * 1000,
   });
   const { data: profiles = [] } = useQuery({
     queryKey: ["traderProfile", user?.id],
     queryFn: getMyProfileAsList,
     enabled: !!user?.id,
-    initialData: [],
   });
 
   // filterTrades normalizes + filters by dataset — do NOT re-normalize
@@ -48,11 +63,9 @@ export default function Assistant() {
   const last30Stats = computeStats(last30);
   const prev30Stats = computeStats(prev30);
   const wrChange = prev30Stats.total > 0 ? parseFloat((last30Stats.winRate - prev30Stats.winRate).toFixed(1)) : 0;
-  const discChange = prev30Stats.total > 0 ? parseFloat((last30Stats.disciplineScore - prev30Stats.disciplineScore).toFixed(0)) : 0;
-  const execChange = prev30Stats.total > 0 ? parseFloat((last30Stats.avgExecution - prev30Stats.avgExecution).toFixed(1)) : 0;
-  const rrChange = prev30Stats.total > 0 ? parseFloat((last30Stats.avgRR - prev30Stats.avgRR).toFixed(2)) : 0;
+  const rChange = prev30Stats.total > 0 ? parseFloat((last30Stats.avgR - prev30Stats.avgR).toFixed(2)) : 0;
 
-  if (subLoading || isLoading || isFetching || userLoading || allTrades === undefined) {
+  if (subLoading || isLoading || userLoading) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
@@ -79,36 +92,7 @@ export default function Assistant() {
 
   return (
     <div className="max-w-[1300px] pb-20 space-y-4">
-      {/* ── PAGE HEADER ─────────────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-black">Trading Intelligence</h1>
-            <span className="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold">
-              <Sparkles className="w-3 h-3" /> AI Coach Report
-            </span>
-          </div>
-          <p className="text-sm text-muted-foreground mt-1">Your complete AI-powered trading analysis and actionable coaching.</p>
-        </div>
-        <div className="flex items-center gap-2 flex-shrink-0">
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-xs font-semibold text-emerald-500">LIVE DATA</span>
-          </div>
-          <button
-            onClick={() => setRefreshKey(k => k + 1)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors"
-          >
-            <RefreshCw className="w-3.5 h-3.5" /> Refresh AI Analysis
-          </button>
-        </div>
-      </div>
-
-      {/* Info banner */}
-      <div className="flex items-center gap-2 p-2.5 rounded-xl bg-secondary/40 border border-border/50 text-xs text-muted-foreground">
-        <Info className="w-3.5 h-3.5 flex-shrink-0" />
-        All insights are generated from your currently selected dataset.
-      </div>
+      <h1 className="text-xl sm:text-2xl font-black">Insights</h1>
 
       {trades.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-24 text-center">
@@ -123,45 +107,21 @@ export default function Assistant() {
         </div>
       ) : (
         <>
-          {/* ── TOP KPI ROW ─────────────────────────────────────────────── */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <KPICard label="Win Rate" value={stats.winRate} max={100} displayValue={`${stats.winRate}%`} change={wrChange} color="hsl(142 71% 45%)" />
-            <KPICard label="Discipline Score" value={stats.disciplineScore} max={100} displayValue={`${Math.round(stats.disciplineScore)}`} change={discChange} color="hsl(217 91% 60%)" suffix=" /100" />
-            <KPICard label="Avg Execution" value={stats.avgExecution * 10} max={100} displayValue={`${stats.avgExecution}`} change={execChange} color="hsl(45 93% 47%)" suffix=" /10" />
-            <KPICard label="Average RR" value={Math.min(100, stats.avgRR * 33)} max={100} displayValue={`${stats.avgRR}R`} change={rrChange} color="hsl(280 65% 60%)" />
+            <KPICard label="Avg R" value={Math.max(0, Math.min(100, stats.avgR * 33))} max={100} displayValue={`${stats.avgR > 0 ? "+" : ""}${stats.avgR}R`} change={rChange} color="hsl(280 65% 60%)" />
+            <KPICard label="Expectancy" value={Math.max(0, Math.min(100, stats.expectancyR * 33))} max={100} displayValue={`${stats.expectancyR > 0 ? "+" : ""}${stats.expectancyR}R`} color="hsl(217 91% 60%)" />
+            <KPICard label="Trades" value={Math.min(100, stats.total)} max={100} displayValue={`${stats.total}`} color="hsl(45 93% 47%)" />
           </div>
 
-          {/* ── SECTION 1: AI EXECUTIVE SUMMARY ────────────────────────── */}
           <Section1ExecSummary stats={stats} trades={trades} />
 
-          {/* ── SECTIONS 2 + 3: PERFORMANCE + BEHAVIORAL ───────────────── */}
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-            <Section2PerformanceIntel stats={stats} trades={trades} />
-            <Section3BehavioralIntel stats={stats} trades={trades} />
-          </div>
-
-          {/* ── SECTION 4: TRADING DNA ──────────────────────────────────── */}
-          <Section4TradingDNA stats={stats} trades={trades} />
-
-          {/* ── SECTIONS 5 + 6: ACTION PLAN + GROWTH TIMELINE ─────────── */}
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-            <Section5ActionPlan stats={stats} trades={trades} />
-            <Section6GrowthTimeline trades={trades} />
-          </div>
-
-          {/* ── SECTION 7: ACHIEVEMENTS ─────────────────────────────────── */}
-          <Section7Achievements trades={trades} />
-
-          {/* ── FOOTER ──────────────────────────────────────────────────── */}
-          <div className="flex items-center justify-between p-4 bg-card/50 border border-border/60 rounded-2xl">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <span>💡</span>
-              <span>Remember: Small actions every day lead to massive results over time. Stay consistent, trust your plan, and let the process work.</span>
-            </div>
-            <Link to="/" className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors flex-shrink-0 ml-3">
-              <ArrowLeft className="w-3 h-3" /> Back to Dashboard
-            </Link>
-          </div>
+          <Fold title="Performance" open={!isMobile}><Section2PerformanceIntel stats={stats} trades={trades} /></Fold>
+          <Fold title="Behavior" open={!isMobile}><Section3BehavioralIntel stats={stats} trades={trades} /></Fold>
+          <Fold title="Trading DNA" open={!isMobile}><Section4TradingDNA stats={stats} trades={trades} /></Fold>
+          <Fold title="Action plan" open={!isMobile}><Section5ActionPlan stats={stats} trades={trades} /></Fold>
+          <Fold title="Growth" open={!isMobile}><Section6GrowthTimeline trades={trades} /></Fold>
+          <Fold title="Achievements" open={!isMobile}><Section7Achievements trades={trades} /></Fold>
         </>
       )}
     </div>

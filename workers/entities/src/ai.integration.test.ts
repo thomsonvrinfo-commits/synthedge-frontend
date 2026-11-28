@@ -289,7 +289,9 @@ describe("POST /ai/conversations/:id/messages — streaming + persistence", () =
     expect(res.status).toBe(200); // the HTTP response itself always succeeds; errors ride inside the stream
 
     const events = await readSSE(res);
-    expect(events.some((e) => e.error === "upstream 500")).toBe(true);
+    // The user sees a friendly message, never the raw provider text.
+    expect(events.some((e) => e.error === "Something went wrong while writing a reply. Please try again.")).toBe(true);
+    expect(JSON.stringify(events)).not.toContain("upstream 500");
 
     await drain();
     const messages = await import("./ai/conversations").then((m) => m.listMessages(env, convId));

@@ -1,5 +1,4 @@
 import React from "react";
-import { cn } from "@/lib/utils";
 import SectionHeader from "./SectionHeader";
 import AIInsight from "./AIInsight";
 
@@ -63,15 +62,15 @@ export default function Section4TradingDNA({ stats, trades }) {
           <div key={d.label} className="p-3 rounded-xl bg-secondary/30 border border-border/50">
             <div className="flex items-center gap-1.5 mb-1.5">
               <span className="text-lg">{d.icon}</span>
-              <p className="text-[9px] text-muted-foreground uppercase tracking-wide">{d.label}</p>
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{d.label}</p>
             </div>
             <p className="text-xs font-bold text-primary">{d.value}</p>
-            <p className="text-[10px] text-muted-foreground mt-1 leading-relaxed">{d.desc}</p>
+            <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed">{d.desc}</p>
           </div>
         ))}
       </div>
       <div className="flex items-center justify-between mb-2">
-        <p className="text-[10px] text-muted-foreground">DNA Confidence: {conf}% · Based on {trades.length} trades</p>
+        <p className="text-[11px] text-muted-foreground">DNA Confidence: {conf}% · Based on {trades.length} trades</p>
       </div>
       <AIInsight text={aiInsight} />
     </div>

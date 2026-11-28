@@ -17,7 +17,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useDerivCandles } from "@/hooks/useDerivCandles";
 import { useM1ReplaySource } from "@/hooks/useM1ReplaySource";
-import { BACKTEST_INDICES } from "@/lib/derivWebSocket";
+import { BACKTEST_INDICES, isVolumeSupported } from "@/lib/derivWebSocket";
 import { useProAccess } from "@/hooks/useProAccess";
 import { buildTransform, priceDecimals, getPaddingR } from "@/lib/chartEngine";
 import { getSymbolSpec } from "@/lib/symbolSpecs";
@@ -48,6 +48,10 @@ import { anchorObjectToTime, reanchorObjectToIndex } from "@/lib/objectTimeAncho
 import { trackLifecycleEvent } from "@/lib/lifecycleEvents";
 // ─── Constants ────────────────────────────────────────────────────────────────
 const DEFAULT_VISIBLE = 80;
+// Candles of history kept BEHIND the replay head so slow indicators (EMA 200, EMA 50 …) have real
+// values from the first frame. Indicators are calculated from the revealed candles only (no
+// look-ahead), so without this EMA 200 could not exist until you had replayed 200 candles.
+const WARMUP_CANDLES = 250;
 const MIN_VISIBLE = 10;
 // MAX_VISIBLE is dynamic (candles.length) — this is the hard cap for the constant
 const MAX_VISIBLE_CAP = 100000;
@@ -136,10 +140,13 @@ export default function Backtest() {
   const renderReqRef     = useRef(false);
   const renderStateRef   = useRef({});
   const replayRef        = useRef({ visibleCount: DEFAULT_VISIBLE, phase: 1, rafId: null, lastTs: 0 });
+  // Epoch the user picked as the range start (so warm-up candles can sit before it)
+  const rangeStartEpochRef = useRef(null);
   const playingRef       = useRef(false);
   const replayTradesRef  = useRef([]);
   const currentReplayTimeRef = useRef(null);
   const pendingObjectRemapRef = useRef(null);
+  const pendingTradeRemapRef  = useRef(null);
   const loadedGranularityRef = useRef(granularity);
   const m1CandlesRef         = useRef([]);
   const { candles, loading, error, fetchRecentCandles, fetchDateRangeCandles, fetchCandlesAroundTime } = useDerivCandles();
@@ -204,7 +211,7 @@ export default function Backtest() {
     if (candles.length > 0 && pendingSessionRef.current) {
       const session = pendingSessionRef.current;
       pendingSessionRef.current = null;
-      if (session.drawings?.length) setObjects(session.drawings);
+      if (session.drawings?.length) setObjects(session.drawings.map(o => reanchorObjectToIndex(o, candles, granularity)));
       if (session.visible_count) {
         setVisibleCount(session.visible_count);
         replayRef.current.visibleCount = session.visible_count;
@@ -245,6 +252,11 @@ useEffect(() => {
       loadedGranularityRef.current
     )
   );
+  // Replay trades hold their own candle indexes (entryIndex / exitIndex / startAbsIndex …) —
+  // they were never anchored, so positions jumped to the wrong place on a timeframe switch.
+  pendingTradeRemapRef.current = replayTradesRef.current.map(t =>
+    anchorObjectToTime(t, candles, loadedGranularityRef.current)
+  );
 
   fetchCandlesAroundTime(
     index,
@@ -261,13 +273,24 @@ useEffect(() => {
     if (!candles.length) return;
 
     if (currentReplayTimeRef.current == null) {
-      const startIdx = Math.min(DEFAULT_VISIBLE, candles.length) - 1;
-      const startCandle = candles[startIdx];
+      // Where the replay starts. Normal load: WARMUP_CANDLES + DEFAULT_VISIBLE in (never more than
+      // half the loaded data). Date-range load: DEFAULT_VISIBLE candles after the chosen start date,
+      // with the warm-up history sitting before it.
+      let startVisible;
+      if (rangeStartEpochRef.current != null) {
+        const idx = candles.findIndex(c => (c.epoch ?? c.timestamp) >= rangeStartEpochRef.current);
+        startVisible = (idx >= 0 ? idx : 0) + DEFAULT_VISIBLE;
+        rangeStartEpochRef.current = null;
+      } else {
+        startVisible = Math.max(DEFAULT_VISIBLE, Math.min(WARMUP_CANDLES + DEFAULT_VISIBLE, Math.floor(candles.length * 0.5)));
+      }
+      startVisible = Math.min(startVisible, candles.length);
+      const startCandle = candles[startVisible - 1];
       const t = (startCandle?.epoch ?? startCandle?.timestamp) + granularity;
       currentReplayTimeRef.current = t;
       setCurrentReplayTime(t);
-      setVisibleCount(DEFAULT_VISIBLE);
-      replayRef.current.visibleCount = DEFAULT_VISIBLE;
+      setVisibleCount(startVisible);
+      replayRef.current.visibleCount = startVisible;
       replayRef.current.phase = 1;
     } else {
       const { visibleCount: vc, phase: ph } = positionFromReplayTime(
@@ -292,6 +315,11 @@ useEffect(() => {
           )
         )
       );
+    }
+    if (pendingTradeRemapRef.current) {
+      const anchoredTrades = pendingTradeRemapRef.current;
+      pendingTradeRemapRef.current = null;
+      setReplayTrades(anchoredTrades.map(t => reanchorObjectToIndex(t, candles, granularity)));
     }
 
     loadedGranularityRef.current = granularity;
@@ -344,8 +372,13 @@ useEffect(() => {
     const sliceStart = Math.max(0, sliceEnd - eff);
     const vis = state.candles.slice(sliceStart, sliceEnd);
     if (!vis.length) return;
-    const panelKeys = state.indicatorPanels || [];
-    const lowerPanelHeight = panelKeys.length > 0 ? panelKeys.length * 84 + 24 : 0;
+    // Only count panels that will actually be drawn (renderFrame hides volume when "Show Volume" is off).
+    const panelKeys = (state.indicatorPanels || []).filter(k => !(k === "volume" && state.chartSettings?.showVolume === false));
+    // Always reserve the 24px time-axis strip. It used to be reserved only when an indicator panel
+    // existed, so with no panels (every synthetic index once volume is off) the date/time labels
+    // were drawn past the bottom edge of the canvas and clipped.
+    const TIME_AXIS_STRIP = 24;
+    const lowerPanelHeight = panelKeys.length * 84 + TIME_AXIS_STRIP;
     const transform = buildTransform({ visibleCandles: vis, sliceStart, W, H, lowerPanelHeight, vScale: state.vScale || 1.0, futureSlots });
     transformRef.current = transform;
     renderFrame(ctx, {
@@ -426,17 +459,31 @@ useEffect(() => {
         take_profit: t.tp,
        rr: t.rr,
        realized_r: t.realizedR,
+       exit_reason: t.exitReason ?? null,
+       // Lot size MUST be saved: computeStats() drops any trade with no lot size from P/L totals,
+       // which is why Journal Total P/L read $0.00 even though each trade had its own P/L.
+       lot_size: t.volume ?? null,
       pl: t.profitLoss,
         risk_reward_ratio: t.rr,
         profit_loss: t.profitLoss,
         result: t.result,
         trade_date: tradeDate,
-       notes: "Backtest replay trade — P/L calculated from captured stake/lot size.",
         replay_session_id: sessionId || undefined,
       };
       saveTradeWithRetry(payload);
     });
   }, [index, sessionId, saveTradeWithRetry]);
+  // Volume exists only for forex, and only if the feed actually carries it. For every other asset
+  // (all synthetic indices) it is switched off completely — the user's forex preference is kept.
+  const volumeSupported = isVolumeSupported(index);
+  const volumeAvailable = useMemo(
+    () => volumeSupported && candles.slice(0, 300).some(c => Number(c.volume) > 0),
+    [volumeSupported, candles]
+  );
+  const effectiveIndicators = useMemo(
+    () => (volumeAvailable ? activeIndicators : activeIndicators.filter(id => id !== "volume")),
+    [volumeAvailable, activeIndicators]
+  );
   // ─── RAF-based playback loop ──────────────────────────────────────────────
   useEffect(() => {
     if (!playing || candles.length === 0) return;
@@ -486,7 +533,7 @@ useEffect(() => {
         candles: replayCandlesNow,
         visibleCount: replayCandlesNow.length,
         totalCandleCount: candles.length,
-        indicatorSeries: buildIndicatorSeries(replayCandlesNow, activeIndicators),
+        indicatorSeries: buildIndicatorSeries(replayCandlesNow, effectiveIndicators),
         theme,
         chartSettings,
         replayTrades: replayTradesRef.current,
@@ -504,7 +551,7 @@ useEffect(() => {
     return () => {
       if (replayRef.current.rafId) cancelAnimationFrame(replayRef.current.rafId);
     };
-    }, [playing, speed, candles, granularity, activeIndicators, theme, chartSettings, scheduleRender, syncReplayTime, persistCompletedTrades]);
+    }, [playing, speed, candles, granularity, effectiveIndicators, theme, chartSettings, scheduleRender, syncReplayTime, persistCompletedTrades]);
   // ─── Keep M1 coverage synced to the currently-forming replay candle ──────
   // This is what lets buildReplayCandles() build the in-progress candle from
   // real sub-candle data instead of a synthesized (future-aware) path.
@@ -523,8 +570,17 @@ useEffect(() => {
     }),
     [candles, visibleCount, playing, m1Candles, granularity]
   );
-  const indicatorSeries = useMemo(() => buildIndicatorSeries(replayCandles, activeIndicators), [replayCandles, activeIndicators]);
-  const indicatorPanels = useMemo(() => activePanelKeys(activeIndicators), [activeIndicators]);
+  const indicatorSeries = useMemo(() => buildIndicatorSeries(replayCandles, effectiveIndicators), [replayCandles, effectiveIndicators]);
+  const indicatorPanels = useMemo(() => activePanelKeys(effectiveIndicators), [effectiveIndicators]);
+  // Lifecycle lock for a position drawing: null (still pending → freely editable),
+  // "active" (live trade → only SL/TP may move) or "closed" (finished → read-only).
+  const tradeLockFor = useCallback((id) => {
+    const t = replayTradesRef.current.find(x => x.id === id);
+    if (!t) return null;
+    if (t.state === TRADE_STATES.TP_HIT || t.state === TRADE_STATES.SL_HIT) return "closed";
+    if (t.state === TRADE_STATES.ACTIVE) return "active";
+    return null;
+  }, []);
   // ─── Sync position objects → replayTrades lifecycle engine ──────────────
   // Position objects in objects[] are the source of truth.
   // replayTrades mirrors them for state machine processing (waiting→active→tp/sl hit).
@@ -540,11 +596,16 @@ useEffect(() => {
       return positionObjs.map(obj => {
         const existing = prevMap.get(obj.id);
         if (existing && (existing.state === TRADE_STATES.TP_HIT || existing.state === TRADE_STATES.SL_HIT)) {
-          // Keep completed state, but update prices if user adjusted them
-          return { ...existing, entry: obj.entry, sl: obj.sl, tp: obj.tp };
+          // A finished trade is a record — the drawing can no longer change it.
+          return existing;
+        }
+        if (existing && existing.state === TRADE_STATES.ACTIVE) {
+          // Live trade: entry price / entry time are frozen at the moment it activated. Only the
+          // protective levels (SL / TP) and the cosmetic box width follow the drawing.
+          return { ...existing, sl: obj.sl, tp: obj.tp, widthCandles: obj.widthCandles };
         }
         if (existing) {
-          // Update prices + position bounds (user may have dragged handles), preserve lifecycle state
+          // Still pending: everything is editable, preserve lifecycle state
           return { ...existing, entry: obj.entry, sl: obj.sl, tp: obj.tp,
             startAbsIndex: obj.startAbsIndex, widthCandles: obj.widthCandles };
         }
@@ -628,21 +689,51 @@ useEffect(() => {
     return x >= rect.width - getPaddingR();
   }, []);
   // ─── Wheel zoom (chart area = horizontal, price axis = vertical) ─────────
+  // Mice report big discrete deltas (~100 per notch); trackpads report MANY tiny ones per swipe and
+  // use Ctrl+wheel for pinch. The old handler treated every event as one fixed zoom step, so a single
+  // trackpad swipe raced through the whole zoom range, pinch acted like scroll, and two-finger
+  // horizontal swipes did nothing. Now: deltas are accumulated, pinch zooms smoothly, and horizontal
+  // swipes pan.
+  const wheelAccumRef = useRef(0);
   const handleWheel = useCallback((e) => {
     e.preventDefault();
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;   // lines / pages → pixels
+    const dx = e.deltaX * unit;
+    const dy = e.deltaY * unit;
+
     if (isOnPriceAxis(e.clientX)) {
-      // Price-axis vertical scale
-      const factor = e.deltaY > 0 ? 0.9 : 1.1;
+      // Price-axis vertical scale — proportional to the amount scrolled
+      const factor = Math.exp(-Math.max(-120, Math.min(120, dy)) * 0.001);
       setVScale(p => Math.max(0.2, Math.min(8, p * factor)));
-    } else {
-      // Horizontal zoom — step size scales with current zoom level for smooth feel
-      const maxVis = candles.length || MAX_VISIBLE_CAP;
-      setZoomWindow(p => {
-        const step = p < 60 ? 3 : p < 200 ? 8 : p < 500 ? 20 : 40;
-        const delta = e.deltaY > 0 ? 1 : -1;
-        return Math.max(MIN_VISIBLE, Math.min(maxVis, p + delta * step));
-      });
+      return;
     }
+    const maxVis = candles.length || MAX_VISIBLE_CAP;
+
+    if (e.ctrlKey) {
+      // Trackpad pinch (and Ctrl+wheel): smooth proportional zoom
+      const f = Math.exp(Math.max(-60, Math.min(60, dy)) * 0.01);
+      setZoomWindow(p => Math.max(MIN_VISIBLE, Math.min(maxVis, Math.round(p * f))));
+      return;
+    }
+    if (Math.abs(dx) > Math.abs(dy)) {
+      // Two-finger horizontal swipe → pan through history
+      const rect = canvasRef.current?.getBoundingClientRect();
+      const barPx = Math.max(2, ((rect?.width || 800) - getPaddingR()) / (zoomWindowRef.current || DEFAULT_VISIBLE));
+      const maxFuture  = -Math.round((zoomWindowRef.current || DEFAULT_VISIBLE) * 0.5);
+      const maxHistory = Math.max(0, replayRef.current.visibleCount - (zoomWindowRef.current || DEFAULT_VISIBLE));
+      setPanOffset(p => Math.max(maxFuture, Math.min(maxHistory, Math.round(p - dx / barPx))));
+      return;
+    }
+    // Vertical scroll → horizontal zoom, one step per ~100px of accumulated scroll
+    wheelAccumRef.current += dy;
+    const steps = Math.trunc(wheelAccumRef.current / 100);
+    if (steps === 0) return;
+    wheelAccumRef.current -= steps * 100;
+    setZoomWindow(p => {
+      const step = p < 60 ? 3 : p < 200 ? 8 : p < 500 ? 20 : 40;
+      const n = Math.max(-3, Math.min(3, steps));
+      return Math.max(MIN_VISIBLE, Math.min(maxVis, p + n * step));
+    });
   }, [isOnPriceAxis, candles.length]);
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -797,7 +888,7 @@ useEffect(() => {
       const dIndex = absIndex - drag.startIndex;
       if (Math.abs(dPrice) > 0 || Math.abs(dIndex) > 0) {
         setObjects(prev => prev.map(o =>
-          o.id === drag.id ? applyDrag(o, drag.handleKey, dPrice, dIndex) : o
+          o.id === drag.id ? applyDrag(o, drag.handleKey, dPrice, dIndex, tradeLockFor(o.id)) : o
         ));
         drag.startPrice = price;
         drag.startIndex = absIndex;
@@ -873,8 +964,17 @@ useEffect(() => {
   }, [handleTouchStart, handleTouchMove, handleTouchEnd]);
   useEffect(() => {
     const onKey = (e) => {
-      if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+      const tag = e.target?.tagName;
+      // Never steal keys while the user is typing in a field, a dropdown or an editable element.
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.target?.isContentEditable) return;
+      // Never hijack browser / OS shortcuts: Ctrl+R (reload) used to also pick the Short tool,
+      // Ctrl+F toggled focus mode, Ctrl+S / Cmd+S switched tool, and so on.
+      if (e.ctrlKey || e.metaKey) return;
       const k = e.key.toUpperCase();
+      if (e.altKey && k !== "A") return;                       // Alt+A (fit all) is the only Alt shortcut
+      if (e.repeat && e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;   // holding a key must not re-toggle
+      // Space on a focused button/link should press that control, not also toggle replay
+      if (e.key === " " && (tag === "BUTTON" || tag === "A")) return;
       const tf = TIMEFRAMES.find(t => t.key === k);
       if (tf) { setGranularity(tf.value); return; }
       if (e.key === "ArrowRight") { stepForward(); return; }
@@ -958,7 +1058,7 @@ useEffect(() => {
       const dIndex = absIndex - drag.startIndex;
       if (Math.abs(dPrice) > 0 || Math.abs(dIndex) > 0) {
         setObjects(prev => prev.map(o =>
-          o.id === drag.id ? applyDrag(o, drag.handleKey, dPrice, dIndex) : o
+          o.id === drag.id ? applyDrag(o, drag.handleKey, dPrice, dIndex, tradeLockFor(o.id)) : o
         ));
         drag.startPrice = price;
         drag.startIndex = absIndex;
@@ -1213,7 +1313,9 @@ const handleRefresh = () => {
   setReplayTrades([]);
   setObjects([]);
   setGhost(null);
-  fetchDateRangeCandles(index, granularity, fromEpoch, toEpoch);
+  // Load extra history BEFORE the chosen start so indicators are warmed up at the start date.
+  rangeStartEpochRef.current = fromEpoch;
+  fetchDateRangeCandles(index, granularity, fromEpoch - WARMUP_CANDLES * granularity, toEpoch);
 }, [index, granularity, fetchDateRangeCandles]);
   // ─── Trade placement ─────────────────────────────────────────────────────
   const placeTrade = () => {
@@ -1230,7 +1332,7 @@ const handleRefresh = () => {
   useEffect(() => {
     if (!sessionId || !isPro) return;
     const interval = setInterval(() => {
-      const drawings = objects.filter(o => o.type !== "position");
+      const drawings = objects.filter(o => o.type !== "position").map(o => anchorObjectToTime(o, candles, loadedGranularityRef.current));
       updateReplaySession(sessionId, {
         drawings,
         visible_count: visibleCount,
@@ -1255,7 +1357,7 @@ const handleRefresh = () => {
     }
     const stats = computeReplayStats(replayTrades);
     // Save drawings separately from position objects (they're in objects[])
-    const drawings = objects.filter(o => o.type !== "position");
+    const drawings = objects.filter(o => o.type !== "position").map(o => anchorObjectToTime(o, candles, loadedGranularityRef.current));
    const sessionData = {
   index_name: index,
   granularity,
@@ -1295,7 +1397,7 @@ const handleRefresh = () => {
     setShowReflection(true);
   };
   const handleReflectionComplete = async (reflection) => {
-    const drawings = objects.filter(o => o.type !== "position");
+    const drawings = objects.filter(o => o.type !== "position").map(o => anchorObjectToTime(o, candles, loadedGranularityRef.current));
     const stats = computeReplayStats(replayTrades);
     await updateReplaySession(sessionId, {
       status: "completed",
@@ -1491,6 +1593,7 @@ try {
             onUpdate={updateChartSettings}
             activeIndicators={activeIndicators}
             onIndicatorsChange={setActiveIndicators}
+            volumeSupported={volumeAvailable}
           />
           {/* Floating zoom controls — bottom right */}
           <FloatingZoomControls
@@ -1544,7 +1647,7 @@ try {
                 >
                   −
                 </button>
-                <span className="w-6 text-center text-[10px] text-foreground">{textFontSize}</span>
+                <span className="w-6 text-center text-[11px] text-foreground">{textFontSize}</span>
                 <button
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}

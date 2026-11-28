@@ -24,7 +24,6 @@ export default function ConnectedAccounts() {
     queryKey: ["brokerConnections", user?.id],
     queryFn: () => listConnections(),
     enabled: !!user?.id,
-    initialData: [],
   });
 
   const reload = () => queryClient.invalidateQueries({ queryKey: ["brokerConnections", user?.id] });
@@ -61,7 +60,7 @@ export default function ConnectedAccounts() {
   };
 
   const statusBadge = (s) => (
-    <span className={cn("text-[10px] font-bold px-2 py-0.5 rounded-full",
+    <span className={cn("text-[11px] font-bold px-2 py-0.5 rounded-full",
       s === "connected" ? "bg-success/15 text-success" : s === "error" ? "bg-destructive/15 text-destructive" : "bg-muted text-muted-foreground")}>
       {s}
     </span>
@@ -84,7 +83,7 @@ export default function ConnectedAccounts() {
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold truncate">{c.display_name || c.account_id}</p>
                 <p className="text-xs text-muted-foreground">
-                  {c.broker === "deriv" ? "Deriv" : "MT5/Exness"} · {c.account_type}
+                  {c.broker === "deriv" ? "Deriv" : "MT5"} · {c.account_type}
                   {c.last_error && <span className="text-destructive"> · {c.last_error}</span>}
                 </p>
               </div>
@@ -118,7 +117,7 @@ export default function ConnectedAccounts() {
           onClick={() => setShowMt5(p => !p)}
           className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-card border border-border/60 text-xs font-semibold hover:bg-accent"
         >
-          <Plus className="w-3.5 h-3.5" /> Connect MT5/Exness
+          <Plus className="w-3.5 h-3.5" /> Connect MT5
         </button>
       </div>
 

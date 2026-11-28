@@ -6,6 +6,7 @@
  * Replay trades are NEVER written to the live Trade entity.
  */
 import { calculateTradePnL } from "@/lib/symbolSpecs";
+import { computeExitOutcome, realizedROf } from "@/lib/tradeMetrics";
 
 export const TRADE_STATES = {
   WAITING: "waiting",   // Placed, waiting for price to touch entry zone
@@ -23,6 +24,7 @@ export function createReplayTrade({ id, direction, entry, sl, tp, placedAtIndex,
     direction,           // "Buy" | "Sell"
     entry,
     sl,
+    initialSl:  sl,      // frozen at activation — realized R is always measured against this
     tp,
     symbol:     symbol || null,
     volume:     volume || null,   // lot size — null means unrecorded, excluded from P/L
@@ -34,6 +36,7 @@ export function createReplayTrade({ id, direction, entry, sl, tp, placedAtIndex,
     exitTime:   null,
     exitIndex:  null,
     exitPrice:  null,
+    exitReason: null,   // "TP" | "SL" — HOW it closed (separate from the result)
    rr: null,
    realizedR: null,   // actual outcome in R — what the trade actually produced
    profitLoss: null,
@@ -71,6 +74,9 @@ export function processReplayTrades(trades, liveCandle, currentAbsIndex) {
           state: TRADE_STATES.ACTIVE,
           entryTime:  liveCandle.time,
           entryIndex: currentAbsIndex,
+          // Freeze the original stop. Later SL drags (e.g. to breakeven or into profit)
+          // must not change how much this trade risked.
+          initialSl:  updated.sl,
         };
       }
     }
@@ -90,31 +96,39 @@ export function processReplayTrades(trades, liveCandle, currentAbsIndex) {
 
       if (tpHit || slHit) {
         // Both hit in same candle — SL wins (conservative)
-        const result = slHit ? TRADE_STATES.SL_HIT : TRADE_STATES.TP_HIT;
-        const exitPrice = slHit ? updated.sl : updated.tp;
-        const risk   = Math.abs(updated.entry - updated.sl);
-        const reward = Math.abs(updated.tp    - updated.entry);
-        const rr     = risk > 0 ? parseFloat((reward / risk).toFixed(2)) : 0;
+        const exitReason = slHit ? "SL" : "TP";
+        const exitPrice  = slHit ? updated.sl : updated.tp;
 
-         // realizedR = what the trade ACTUALLY produced, not what was targeted.
-      const realizedR = result === TRADE_STATES.TP_HIT ? rr : -1;
+        // The RESULT comes from where the trade exited versus where it entered —
+        // not from which order fired. A stop dragged above entry (buy) / below entry
+        // (sell) and then hit is a locked-in WIN, and a stop at entry is BREAKEVEN.
+        const { realizedR, plannedRR: rr, result } = computeExitOutcome({
+          direction: updated.direction,
+          entry:     updated.entry,
+          exitPrice,
+          initialSl: updated.initialSl ?? updated.sl,
+          tp:        updated.tp,
+        });
 
-         // Use per-symbol formula; profitLoss is null if volume/symbol missing
+        // Use per-symbol formula; profitLoss is null if volume/symbol missing
         const { pl: profitLoss, error: plError } = calculateTradePnL(
           updated.symbol, updated.entry, exitPrice, updated.direction, updated.volume
         );
 
         updated = {
           ...updated,
-          state:      result,
+          // `state` keeps meaning "which order closed it" (drives the TP/SL lifecycle);
+          // `result` is the real outcome. Canvas colours use both (see tradeStateColor).
+          state:      slHit ? TRADE_STATES.SL_HIT : TRADE_STATES.TP_HIT,
+          exitReason,
           exitPrice,
           exitTime:   liveCandle.time,
           exitIndex:  currentAbsIndex,
-         rr,
-         realizedR,
-         profitLoss,
+          rr,
+          realizedR,
+          profitLoss,
           plError,
-          result:     result === TRADE_STATES.TP_HIT ? "Win" : "Loss",
+          result,
         };
         newlyCompleted.push(updated);
       }
@@ -192,7 +206,10 @@ export function advanceReplayTrades(trades, candles, prevVisibleCount, nextVisib
 /**
  * Map trade state → display color (for canvas rendering).
  */
-export function tradeStateColor(state) {
+export function tradeStateColor(state, result) {
+  // A stop that closed in profit is drawn like a win; one that closed at entry is neutral.
+  if (state === TRADE_STATES.SL_HIT && result === "Win") state = TRADE_STATES.TP_HIT;
+  else if ((state === TRADE_STATES.SL_HIT || state === TRADE_STATES.TP_HIT) && result === "Breakeven") state = TRADE_STATES.WAITING;
   switch (state) {
     case TRADE_STATES.WAITING: return {
       entry: "hsla(210,20%,65%,0.9)",
@@ -233,14 +250,21 @@ export function computeReplayStats(trades) {
   const completed = trades.filter(t =>
     t.state === TRADE_STATES.TP_HIT || t.state === TRADE_STATES.SL_HIT
   );
-  const wins   = completed.filter(t => t.state === TRADE_STATES.TP_HIT).length;
-  const losses = completed.filter(t => t.state === TRADE_STATES.SL_HIT).length;
+  // Prefer the real result; fall back to the closing order for any trade that predates it.
+  const resultOf = (t) => t.result || (t.state === TRADE_STATES.TP_HIT ? "Win" : "Loss");
+  const wins      = completed.filter(t => resultOf(t) === "Win").length;
+  const losses    = completed.filter(t => resultOf(t) === "Loss").length;
+  const breakeven = completed.filter(t => resultOf(t) === "Breakeven").length;
+  const decided   = wins + losses;
   // Only sum trades that have a valid P/L (volume was captured)
   const plTrades = completed.filter(t => t.profitLoss != null);
   const totalPL = plTrades.reduce((s, t) => s + t.profitLoss, 0);
+  // Planned RR (setup quality) and realized R (what actually happened) are different numbers.
   const avgRR   = completed.length > 0
     ? completed.reduce((s, t) => s + (t.rr || 0), 0) / completed.length
     : 0;
+  const realized = completed.map(realizedROf).filter(r => r != null);
+  const avgR = realized.length ? realized.reduce((s, r) => s + r, 0) / realized.length : 0;
   const missingVolume = completed.filter(t => t.plError === "volume_missing").length;
 
   return {
@@ -248,9 +272,12 @@ export function computeReplayStats(trades) {
     pending:  trades.filter(t => t.state === TRADE_STATES.WAITING || t.state === TRADE_STATES.ACTIVE).length,
     wins,
     losses,
-    winRate:  completed.length > 0 ? ((wins / completed.length) * 100).toFixed(1) : null,
+    breakeven,
+    // Win rate = wins / (wins + losses); breakeven trades are reported separately.
+    winRate:  decided > 0 ? ((wins / decided) * 100).toFixed(1) : null,
     totalPL:  plTrades.length > 0 ? parseFloat(totalPL.toFixed(2)) : null,
-    avgRR:    parseFloat(avgRR.toFixed(2)),
+    avgRR:    parseFloat(avgRR.toFixed(2)),   // planned
+    avgR:     parseFloat(avgR.toFixed(2)),    // realized (== expectancy per trade, in R)
     missingVolume,
   };
 }

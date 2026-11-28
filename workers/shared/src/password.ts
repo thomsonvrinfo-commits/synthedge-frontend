@@ -3,7 +3,11 @@
 // and is guaranteed to work in the Workers runtime without extra bundling risk.
 // Migration Master Plan reference: Volume 2, Phase 2, Section 2.4.
 
-const ITERATIONS = 100_000; // OWASP 2023 minimum recommendation for PBKDF2-SHA256
+// 100,000 is the most iterations Cloudflare Workers' WebCrypto PBKDF2 allows. It is BELOW OWASP's current
+// guidance for PBKDF2-SHA256 (600,000), so this relies on the login rate limits + brute-force lockout
+// and strong-password rules as compensating controls. The iteration count should be stored with each hash
+// so it can be raised later (e.g. when moving to a memory-hard KDF) without invalidating existing users.
+const ITERATIONS = 100_000;
 const KEY_LENGTH_BITS = 256;
 const SALT_LENGTH_BYTES = 16;
 

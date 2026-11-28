@@ -42,7 +42,7 @@ export default function BrokerTradeDetail({ trade, open, onClose }) {
         <div className="flex items-center justify-between">
           <div>
             <p className="text-xs text-muted-foreground">
-              {trade.broker === "deriv" ? "Deriv" : "MT5/Exness"} · {trade.account_id}
+              {trade.broker === "deriv" ? "Deriv" : "MT5"} · {trade.account_id}
             </p>
             <h3 className="text-lg font-bold">{trade.symbol}</h3>
           </div>

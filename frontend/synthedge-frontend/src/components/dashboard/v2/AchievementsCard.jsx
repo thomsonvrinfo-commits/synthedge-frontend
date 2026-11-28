@@ -49,13 +49,13 @@ export default function AchievementsCard({ trades = [], stats }) {
             )}
           >
             <span className={cn("text-2xl", !a.unlocked && "grayscale opacity-50")}>{a.emoji}</span>
-            <span className="text-[10px] text-muted-foreground leading-tight">{a.label}</span>
+            <span className="text-[11px] text-muted-foreground leading-tight">{a.label}</span>
             {!a.unlocked && (
               <div className="w-full h-1 bg-border rounded-full overflow-hidden">
                 <div className="h-full bg-primary rounded-full" style={{ width: `${a.progress}%` }} />
               </div>
             )}
-            {a.unlocked && <span className="text-[9px] text-primary font-semibold">✓ Unlocked</span>}
+            {a.unlocked && <span className="text-[10px] text-primary font-semibold">✓ Unlocked</span>}
           </div>
         ))}
       </div>

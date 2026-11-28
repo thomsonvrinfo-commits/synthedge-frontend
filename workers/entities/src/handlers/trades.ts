@@ -89,13 +89,13 @@ export async function createTrade(request: Request, env: Env, user: AuthedUser):
       env.DB,
       `INSERT INTO trades (
         id, created_by_id, symbol, synthetic_index, direction, entry_price, exit_price,
-        stop_loss, take_profit, lot_size, stake, rr, risk_reward_ratio, result, pl, profit_loss,
+        stop_loss, take_profit, lot_size, stake, rr, risk_reward_ratio, realized_r, exit_reason, result, pl, profit_loss,
         setup, strategy, emotional_state, confidence_level, session, trade_date, notes,
         trade_reasoning, market_conditions, mistakes_made, lessons_learned, execution_rating,
         rule_violations, plan_followed, reflection_completed, dataset, source, replay_session_id,
         screenshot_url, screenshot_before, screenshot_during, screenshot_after, custom_fields,
         created_date, updated_date
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       user.id,
       body.symbol ?? null,
@@ -109,6 +109,8 @@ export async function createTrade(request: Request, env: Env, user: AuthedUser):
       body.stake ?? null,
       body.rr ?? null,
       body.risk_reward_ratio ?? null,
+      body.realized_r ?? null,
+      body.exit_reason ?? null,
       body.result,
       body.pl ?? null,
       body.profit_loss ?? null,
@@ -167,7 +169,7 @@ export async function getTrade(env: Env, user: AuthedUser, tradeId: string): Pro
 // api/trades.ts minus identity/audit columns, which are never client-writable.
 const UPDATABLE_TRADE_FIELDS = [
   "symbol", "synthetic_index", "direction", "entry_price", "exit_price", "stop_loss",
-  "take_profit", "lot_size", "stake", "rr", "risk_reward_ratio", "result", "pl",
+  "take_profit", "lot_size", "stake", "rr", "risk_reward_ratio", "realized_r", "exit_reason", "result", "pl",
   "profit_loss", "setup", "strategy", "emotional_state", "confidence_level", "session",
   "trade_date", "notes", "trade_reasoning", "market_conditions", "mistakes_made",
   "lessons_learned", "execution_rating", "plan_followed", "reflection_completed",

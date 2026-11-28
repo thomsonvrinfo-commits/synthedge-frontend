@@ -1,16 +1,16 @@
+import AccountDangerZone from "@/components/settings/AccountDangerZone";
 import React, { useState, useEffect } from "react";
 import { getMyProfileAsList, createProfile, updateProfile } from "@/api/profile";
 import { listTradingRules, createTradingRule, updateTradingRule, deleteTradingRule } from "@/api/tradingRules";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { X, Plus, Save, Target, Loader2, Trash2, Code2, ShieldCheck } from "lucide-react";
+import { X, Plus, Save, Loader2, Trash2, Code2, ShieldCheck } from "lucide-react";
 import { useProAccess } from "@/hooks/useProAccess";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { ALL_GOALS, GOAL_DEFINITIONS, DEFAULT_STRATEGIES, DEFAULT_RULES } from "@/lib/traderUtils";
@@ -46,7 +46,7 @@ function GoalSelector({ selected, onChange }) {
             <span className="text-lg flex-shrink-0">{def.icon}</span>
             <div>
               <p className={cn("text-xs font-semibold", active ? "text-primary" : "text-foreground")}>{goal}</p>
-              <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{def.description}</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5 leading-tight">{def.description}</p>
             </div>
           </button>
         );
@@ -60,6 +60,7 @@ export default function Settings() {
   const { isDeveloper, isAdmin } = useProAccess();
   const { user } = useCurrentUser();
   const [saving, setSaving] = useState(false);
+  const [activeTab, setActiveTab] = useState("goals");
   const [newStrategy, setNewStrategy] = useState("");
   const [newField, setNewField] = useState({ label: "", type: "checkbox", options: "" });
   const [newRule, setNewRule] = useState({ title: "", category: "Risk Management", description: "" });
@@ -73,7 +74,6 @@ export default function Settings() {
     queryKey: ["tradingRules", user?.id],
     queryFn: () => listTradingRules({ limit: 50 }),
     enabled: !!user?.id,
-    initialData: [],
   });
 
   const profile = profiles[0] || {};
@@ -169,16 +169,17 @@ export default function Settings() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">Settings</h1>
-          <p className="text-sm text-muted-foreground mt-1">Customize your trading environment</p>
         </div>
+        {activeTab !== "broker" && (
         <Button onClick={saveProfile} disabled={saving} className="gap-2">
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           Save Changes
         </Button>
+        )}
       </div>
 
-      <Tabs defaultValue="goals">
-        <TabsList className="bg-card border border-border">
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList className="bg-card border border-border h-auto flex-wrap justify-start">
           <TabsTrigger value="goals">Goals</TabsTrigger>
           <TabsTrigger value="strategies">Setups</TabsTrigger>
           <TabsTrigger value="fields">Checklist</TabsTrigger>
@@ -188,7 +189,7 @@ export default function Settings() {
           Account
           {(isDeveloper || isAdmin) && (
             <span className={cn(
-              "text-[9px] font-bold px-1.5 py-0.5 rounded",
+              "text-[10px] font-bold px-1.5 py-0.5 rounded",
               isDeveloper ? "bg-primary/20 text-primary" : "bg-warning/20 text-warning"
             )}>
               {isDeveloper ? "DEV" : "ADMIN"}
@@ -305,9 +306,9 @@ export default function Settings() {
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium">{rule.title}</p>
                     <div className="flex items-center gap-2 mt-0.5">
-                      <Badge variant="outline" className="text-[10px] px-1.5 py-0">{rule.category}</Badge>
+                      <Badge variant="outline" className="text-[11px] px-1.5 py-0">{rule.category}</Badge>
                       {rule.violation_count > 0 && (
-                        <span className="text-[10px] text-destructive">{rule.violation_count} violation{rule.violation_count > 1 ? "s" : ""}</span>
+                        <span className="text-[11px] text-destructive">{rule.violation_count} violation{rule.violation_count > 1 ? "s" : ""}</span>
                       )}
                     </div>
                   </div>
@@ -388,6 +389,7 @@ export default function Settings() {
               </div>
             </div>
           </div>
+          <AccountDangerZone />
         </TabsContent>
       </Tabs>
     </div>

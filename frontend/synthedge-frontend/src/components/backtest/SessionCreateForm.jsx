@@ -86,7 +86,7 @@ export default function SessionCreateForm({
             <button
               key={s}
               onClick={() => setObjective(s)}
-              className="text-[10px] px-2 py-1 rounded-md bg-muted text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+              className="text-[11px] px-2 py-1 rounded-md bg-muted text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
             >
               {s}
             </button>
@@ -124,7 +124,7 @@ export default function SessionCreateForm({
     className="w-full h-10 bg-background border border-border rounded-lg px-3 text-sm font-mono placeholder:text-muted-foreground focus:outline-none focus:border-primary/40"
   />
 
-  <p className="text-[10px] text-muted-foreground mt-1">
+  <p className="text-[11px] text-muted-foreground mt-1">
     Min: {minVolume} · Max: {maxVolume}
   </p>
 </div>

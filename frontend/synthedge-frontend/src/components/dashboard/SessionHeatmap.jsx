@@ -25,7 +25,7 @@ export default function SessionHeatmap({ sessionMap }) {
             <div key={session} className="flex items-center gap-3">
               <span className="text-xs text-muted-foreground w-24">{session}</span>
               <div className="flex-1 h-6 bg-secondary/30 rounded-md flex items-center px-2">
-                <span className="text-[10px] text-muted-foreground/50">No trades</span>
+                <span className="text-[11px] text-muted-foreground/50">No trades</span>
               </div>
             </div>
           );
@@ -39,8 +39,8 @@ export default function SessionHeatmap({ sessionMap }) {
               <span className="text-xs font-medium w-24 flex-shrink-0">{session}</span>
               <div className="flex-1">
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-[10px] text-muted-foreground">{s.total} trades · {wr}% WR</span>
-                  <span className={cn("text-[10px] font-mono font-semibold", isPos ? "text-success" : "text-destructive")}>
+                  <span className="text-[11px] text-muted-foreground">{s.total} trades · {wr}% WR</span>
+                  <span className={cn("text-[11px] font-mono font-semibold", isPos ? "text-success" : "text-destructive")}>
                     {isPos ? "+" : ""}{s.pl.toFixed(2)}
                   </span>
                 </div>

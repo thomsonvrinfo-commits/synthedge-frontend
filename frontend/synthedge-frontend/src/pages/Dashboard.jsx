@@ -27,18 +27,17 @@ export default function Dashboard() {
   const { mode, setMode, dataset, filterTrades } = useDataset();
   const { user, isLoading: userLoading } = useCurrentUser();
 
-  const { data: allTrades = [], isLoading } = useQuery({
+  const { data: allTrades = [], isPending: isLoading } = useQuery({
     queryKey: ["trades", user?.id],
-    queryFn: () => listTrades({ limit: 500 }),
+    queryFn: () => listTrades({ limit: 1000 }),
     enabled: !!user?.id,
-    initialData: [],
+    // no initialData: it made the query look "loaded" (and empty) before any fetch happened
     staleTime: 5 * 60 * 1000, // 5 min — invalidated explicitly on write
   });
   const { data: profiles = [] } = useQuery({
     queryKey: ["currentProfile", user?.id], // unified key — hits same cache as useCurrentUser
     queryFn: getMyProfileAsList,
     enabled: !!user?.id,
-    initialData: [],
     staleTime: 5 * 60 * 1000,
   });
 
@@ -70,8 +69,8 @@ export default function Dashboard() {
       {/* Row 2: Trading Readiness · AI Coach · Trader Dev Score */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
         <TradingReadiness />
-        <AICoachCard stats={stats} trades={trades} />
-        <TraderDevelopmentScoreV2 stats={stats} trades={trades} />
+        <div className="hidden md:block"><AICoachCard stats={stats} trades={trades} /></div>
+        <div className="hidden md:block"><TraderDevelopmentScoreV2 stats={stats} trades={trades} /></div>
       </div>
 
       {/* ── LEVEL 2 — HISTORY ───────────────────────────────────────────── */}
@@ -92,16 +91,23 @@ export default function Dashboard() {
       ) : !emptyState && (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
           <EquityCurveV2 trades={trades} mode={mode} />
-          <SessionPerformanceV2 trades={trades} />
+          <div className="hidden md:block"><SessionPerformanceV2 trades={trades} /></div>
         </div>
       )}
 
       {/* Row 5: Trader Radar · Trader DNA */}
       {!isLoading && !emptyState && (
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <div className="hidden md:grid grid-cols-1 xl:grid-cols-2 gap-4">
           <TraderRadarV2 trades={trades} />
           <TradingDNAV2 stats={stats} trades={trades} />
         </div>
+      )}
+
+      {/* Phones get the essentials above; the deeper analysis lives on one page instead of five stacked cards */}
+      {!isLoading && !emptyState && (
+        <Link to="/assistant" className="md:hidden flex items-center justify-center min-h-[48px] rounded-xl border border-border bg-card text-sm font-semibold text-primary">
+          More insights →
+        </Link>
       )}
 
       {/* ── Empty state ─────────────────────────────────────────────────── */}

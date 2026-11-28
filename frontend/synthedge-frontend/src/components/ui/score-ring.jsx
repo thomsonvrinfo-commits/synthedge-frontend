@@ -34,7 +34,7 @@ export default function ScoreRing({ score, size = 80, strokeWidth = 6, label, co
           <span className="text-lg font-bold font-mono">{Math.round(score)}</span>
         </div>
       </div>
-      {label && <span className="text-[10px] text-muted-foreground uppercase tracking-wider">{label}</span>}
+      {label && <span className="text-[11px] text-muted-foreground uppercase tracking-wider">{label}</span>}
     </div>
   );
 }

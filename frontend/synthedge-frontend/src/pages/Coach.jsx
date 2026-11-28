@@ -222,7 +222,7 @@ export default function Coach() {
             >
               <span className="truncate">{c.title || "Untitled conversation"}</span>
               <Trash2
-                className="w-3 h-3 flex-shrink-0 ml-2 opacity-0 group-hover:opacity-100 hover:text-destructive"
+                className="w-8 h-8 p-2 -my-2 -mr-2 flex-shrink-0 ml-1 opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100 hover:text-destructive"
                 onClick={(e) => handleDelete(c.id, e)}
               />
             </button>

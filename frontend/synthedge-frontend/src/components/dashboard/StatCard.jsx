@@ -10,7 +10,7 @@ export default function StatCard({ title, value, subtitle, icon: IconComp, trend
       <div className="absolute top-0 right-0 w-20 h-20 bg-primary/5 rounded-full -translate-y-6 translate-x-6 group-hover:bg-primary/8 transition-colors" />
       <div className="flex items-start justify-between relative gap-2">
         <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider truncate">{title}</p>
+          <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider truncate">{title}</p>
           <p className="text-xl font-bold mt-1 font-mono truncate">{value}</p>
           {subtitle && (
             <p className={cn(

@@ -118,28 +118,28 @@ export default function TraderRadarV2({ trades = [] }) {
         {/* Sidebar insights */}
         <div className="flex flex-col gap-2 w-36 flex-shrink-0">
           <div className={cn("p-2 rounded-xl border", scoreBg(strongest.value))}>
-            <p className="text-[9px] text-muted-foreground">🟢 Strongest Trait</p>
+            <p className="text-[10px] text-muted-foreground">🟢 Strongest Trait</p>
             <p className={cn("text-xs font-bold", scoreColor(strongest.value))}>{strongest.axis}</p>
-            <p className="text-[10px] text-muted-foreground">{strongest.value}/100</p>
-            <p className="text-[10px] text-muted-foreground leading-tight mt-0.5">{descMap[strongest.key]?.(strongest.value)}</p>
+            <p className="text-[11px] text-muted-foreground">{strongest.value}/100</p>
+            <p className="text-[11px] text-muted-foreground leading-tight mt-0.5">{descMap[strongest.key]?.(strongest.value)}</p>
           </div>
           <div className="p-2 rounded-xl bg-destructive/10 border border-destructive/20">
-            <p className="text-[9px] text-muted-foreground">● Biggest Weakness</p>
+            <p className="text-[10px] text-muted-foreground">● Biggest Weakness</p>
             <p className="text-xs font-bold text-destructive">{weakest.axis}</p>
-            <p className="text-[10px] text-muted-foreground">{weakest.value}/100</p>
-            <p className="text-[10px] text-muted-foreground leading-tight mt-0.5">{descMap[weakest.key]?.(weakest.value)}</p>
+            <p className="text-[11px] text-muted-foreground">{weakest.value}/100</p>
+            <p className="text-[11px] text-muted-foreground leading-tight mt-0.5">{descMap[weakest.key]?.(weakest.value)}</p>
           </div>
           <div className="p-2 rounded-xl bg-primary/8 border border-primary/20">
-            <p className="text-[9px] text-muted-foreground">⭐ Biggest Opportunity</p>
+            <p className="text-[10px] text-muted-foreground">⭐ Biggest Opportunity</p>
             <p className="text-xs font-bold text-primary">Improve {weakest.axis}</p>
-            <p className="text-[10px] text-muted-foreground leading-tight mt-0.5">Small gains here have the biggest impact on your P/L.</p>
+            <p className="text-[11px] text-muted-foreground leading-tight mt-0.5">Small gains here have the biggest impact on your P/L.</p>
           </div>
         </div>
       </div>
 
       <div className="flex items-center justify-between pt-1 border-t border-border/50">
-        <p className="text-[10px] text-muted-foreground">Scores based on your last {total} trades.</p>
-        <Link to="/assistant" className="flex items-center gap-1 text-[10px] text-primary font-semibold hover:underline">
+        <p className="text-[11px] text-muted-foreground">Scores based on your last {total} trades.</p>
+        <Link to="/assistant" className="flex items-center gap-1 text-[11px] text-primary font-semibold hover:underline">
           View Action Plan <ArrowRight className="w-2.5 h-2.5" />
         </Link>
       </div>

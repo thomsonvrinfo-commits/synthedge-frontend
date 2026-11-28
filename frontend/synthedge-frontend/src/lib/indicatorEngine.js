@@ -18,6 +18,51 @@ export const INDICATOR_CATALOG = {
 
 export const DEFAULT_INDICATORS = ["ema20", "ema50", "ema200", "volume"];
 
+// ─── Custom moving averages ──────────────────────────────────────────────────
+// Colours for user-added MAs. Deliberately chosen to be distinct from the built-in indicator
+// colours (yellow EMA20/RSI, cyan EMA50/ATR, pink EMA200, purple SMA20, green Bollinger).
+export const CUSTOM_MA_PALETTE = [
+  "hsl(25, 95%, 58%)",   // orange
+  "hsl(95, 65%, 50%)",   // lime
+  "hsl(0, 0%, 82%)",     // silver
+  "hsl(300, 75%, 65%)",  // magenta
+  "hsl(215, 90%, 66%)",  // blue
+  "hsl(8, 85%, 60%)",    // red
+];
+
+/** The first palette colour not already used by an active indicator (cycles when all are used). */
+export function nextCustomColor(activeIndicators = []) {
+  const used = new Set();
+  for (const entry of activeIndicators) {
+    const cfg = typeof entry === "string" ? INDICATOR_CATALOG[entry] : entry;
+    if (cfg?.color) used.add(cfg.color);
+  }
+  const free = CUSTOM_MA_PALETTE.find(c => !used.has(c));
+  if (free) return free;
+  const customCount = activeIndicators.filter(e => typeof e !== "string").length;
+  return CUSTOM_MA_PALETTE[customCount % CUSTOM_MA_PALETTE.length];
+}
+
+/** Next palette colour after `current` — used when the user clicks a colour dot to change it. */
+export function cycleCustomColor(current) {
+  const i = CUSTOM_MA_PALETTE.indexOf(current);
+  return CUSTOM_MA_PALETTE[(i + 1) % CUSTOM_MA_PALETTE.length];
+}
+
+/**
+ * An `activeIndicators` entry is either a catalog id ("ema20") or, for user-added moving
+ * averages, an object { id, type: "ema"|"sma", period, color, label }.
+ * Objects used to be silently dropped here (INDICATOR_CATALOG[object] is undefined), so custom
+ * MAs were listed in the settings panel but never calculated or drawn.
+ */
+function resolveIndicator(entry) {
+  if (typeof entry === "string") return INDICATOR_CATALOG[entry] || null;
+  if (entry && (entry.type === "ema" || entry.type === "sma") && Number(entry.period) > 0) {
+    return { ...entry, period: Number(entry.period) };
+  }
+  return null;
+}
+
 /**
  * Build all indicator series for the full candle array.
  * Returns { overlays: [...], panels: { volume, rsi, macd, atr } }
@@ -25,7 +70,7 @@ export const DEFAULT_INDICATORS = ["ema20", "ema50", "ema200", "volume"];
 export function buildIndicatorSeries(candles, activeIds) {
   if (!candles?.length || !activeIds?.length) return { overlays: [], panels: {} };
 
-  const active = activeIds.map(id => INDICATOR_CATALOG[id]).filter(Boolean);
+  const active = activeIds.map(resolveIndicator).filter(Boolean);
   const closes = candles.map(c => c.close);
 
   const overlays = [];
@@ -55,7 +100,7 @@ export function buildIndicatorSeries(candles, activeIds) {
 /** Returns the ordered panel keys that are active. */
 export function activePanelKeys(activeIds) {
   return ["volume", "rsi", "macd", "atr"].filter(panel =>
-    activeIds.some(id => INDICATOR_CATALOG[id]?.panel === panel)
+    activeIds.some(id => typeof id === "string" && INDICATOR_CATALOG[id]?.panel === panel)
   );
 }
 
@@ -142,7 +187,9 @@ function _atr(candles, period) {
 
 function _volume(candles) {
   return candles.map((c, i) => ({
-    value: c.volume ?? c.tick_volume ?? Math.max(Math.abs(c.close - c.open), c.high - c.low),
+    // Real volume only. The old fallback invented a number from the candle range, which made
+    // synthetic indices (no volume at all) show a meaningless, near-uniform volume pane.
+    value: c.volume ?? c.tick_volume ?? 0,
     up: c.close >= c.open,
     index: i,
   }));

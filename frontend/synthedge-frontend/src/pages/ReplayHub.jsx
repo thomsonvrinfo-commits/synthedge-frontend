@@ -45,15 +45,17 @@ export default function ReplayHub() {
     queryKey: ["replaySessions", user?.id],
     queryFn: () => listReplaySessions({ limit: 50 }),
     enabled: !!user?.id,
-    initialData: [],
   });
 
-  const { data: trades = [] } = useQuery({
-    queryKey: ["backtestTrades", user?.id],
-    queryFn: () => listTrades({ dataset: "BACKTEST", limit: 500 }),
+  // Same cache key as Journal / Dashboard / Backtest. The old separate "backtestTrades" key was
+  // never invalidated when a replay trade was saved, so session cards kept showing 0 trades.
+  const { data: allTrades = [] } = useQuery({
+    queryKey: ["trades", user?.id],
+    queryFn: () => listTrades({ limit: 1000 }),
     enabled: !!user?.id,
-    initialData: [],
+    staleTime: 5 * 60 * 1000,
   });
+  const trades = allTrades.filter(t => t.dataset === "BACKTEST");
 
   const handleQuickReplay = () => navigate("/backtest/replay");
 
@@ -167,6 +169,21 @@ export default function ReplayHub() {
     return { trades: sessionTrades, stats: computeStats(sessionTrades) };
   };
 
+  // Sessions that never recorded a trade (e.g. replay opened, position placed, never closed).
+  const emptySessions = sessions.filter(s => !trades.some(t => t.replay_session_id === s.id));
+  const [cleaning, setCleaning] = useState(false);
+  const handleCleanEmpty = async () => {
+    if (!emptySessions.length) return;
+    if (!confirm(`Remove ${emptySessions.length} session${emptySessions.length !== 1 ? "s" : ""} with no trades?\n\nNo trade records are deleted.`)) return;
+    setCleaning(true);
+    try {
+      await Promise.all(emptySessions.map(s => deleteReplaySession(s.id)));
+    } finally {
+      setCleaning(false);
+      queryClient.invalidateQueries({ queryKey: ["replaySessions", user?.id] });
+    }
+  };
+
   const activeSessions = sessions.filter(s => s.status !== "completed");
   const completedSessions = sessions.filter(s => s.status === "completed");
 
@@ -181,7 +198,7 @@ export default function ReplayHub() {
           {sessionList.map(session => {
             const { trades: st, stats } = getSessionStats(session);
             return (
-              <div key={session.id} className="relative">
+              <div key={session.id} className="relative group">
                 <SessionCard
                   session={session}
                   tradeCount={st.length}
@@ -194,7 +211,7 @@ export default function ReplayHub() {
                 {!selectMode && (
                   <button
                     onClick={(e) => handleDeleteSingle(session.id, e)}
-                    className="absolute bottom-3 right-3 w-7 h-7 rounded-lg bg-destructive/10 text-destructive flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-destructive/20"
+                    className="absolute bottom-3 right-3 w-7 h-7 rounded-lg bg-destructive/10 text-destructive flex items-center justify-center opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-destructive/20"
                     title="Delete session"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -218,6 +235,17 @@ export default function ReplayHub() {
             Practice, test and refine your edge.
           </p>
         </div>
+        <div className="flex items-center gap-2">
+        {emptySessions.length > 0 && !selectMode && (
+          <button
+            onClick={handleCleanEmpty}
+            disabled={cleaning}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors bg-card border-border/60 text-muted-foreground hover:text-foreground disabled:opacity-50"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            {cleaning ? "Removing…" : `Remove ${emptySessions.length} empty`}
+          </button>
+        )}
         {sessions.length > 0 && (
           <button
             onClick={() => { setSelectMode(!selectMode); setSelectedIds(new Set()); }}
@@ -232,6 +260,7 @@ export default function ReplayHub() {
             {selectMode ? "Done" : "Select"}
           </button>
         )}
+        </div>
       </div>
 
       {/* Quick Replay */}

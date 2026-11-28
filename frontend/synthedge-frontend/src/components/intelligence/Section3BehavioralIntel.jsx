@@ -1,6 +1,5 @@
 import React from "react";
 import { CheckCircle2, XCircle } from "lucide-react";
-import { cn } from "@/lib/utils";
 import SectionHeader from "./SectionHeader";
 import AIInsight from "./AIInsight";
 
@@ -59,13 +58,13 @@ export default function Section3BehavioralIntel({ stats, trades }) {
           {bestState && (
             <div className="flex items-center justify-between text-xs">
               <span className="text-muted-foreground">Best Mental State</span>
-              <div className="text-right"><p className="font-semibold text-emerald-500">{bestState[0]}</p><p className="text-[10px] text-muted-foreground">Win Rate {bestWR}%</p></div>
+              <div className="text-right"><p className="font-semibold text-emerald-500">{bestState[0]}</p><p className="text-[11px] text-muted-foreground">Win Rate {bestWR}%</p></div>
             </div>
           )}
           {worstState && (
             <div className="flex items-center justify-between text-xs">
               <span className="text-muted-foreground">Worst Mental State</span>
-              <div className="text-right"><p className="font-semibold text-destructive">{worstState[0]}</p><p className="text-[10px] text-muted-foreground">Win Rate {worstWR}%</p></div>
+              <div className="text-right"><p className="font-semibold text-destructive">{worstState[0]}</p><p className="text-[11px] text-muted-foreground">Win Rate {worstWR}%</p></div>
             </div>
           )}
           {mostCommonTrigger && (
@@ -104,11 +103,11 @@ export default function Section3BehavioralIntel({ stats, trades }) {
           <div className="space-y-2 text-xs">
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Most Frequent Mistake</span>
-              <div className="text-right"><p className="font-semibold">{freqMistake.label}</p><p className="text-[10px] text-muted-foreground">Occurrences: {freqMistake.occurrences}</p></div>
+              <div className="text-right"><p className="font-semibold">{freqMistake.label}</p><p className="text-[11px] text-muted-foreground">Occurrences: {freqMistake.occurrences}</p></div>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Most Expensive</span>
-              <div className="text-right"><p className="font-semibold">{mostExpensiveMistake.label}</p><p className="text-[10px] text-destructive">Cost: ${mostExpensiveMistake.cost.toFixed(2)}</p></div>
+              <div className="text-right"><p className="font-semibold">{mostExpensiveMistake.label}</p><p className="text-[11px] text-destructive">Cost: ${mostExpensiveMistake.cost.toFixed(2)}</p></div>
             </div>
             {mostFreqViolation && (
               <div className="flex items-center justify-between">

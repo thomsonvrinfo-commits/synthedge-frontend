@@ -57,7 +57,7 @@ export function ScreenshotUpload({ label, value, onChange }) {
         ) : (
           <label className="flex flex-col items-center justify-center gap-1 h-20 border-2 border-dashed border-border rounded-lg cursor-pointer hover:border-primary/50 transition-colors">
             {uploading ? <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" /> : <Upload className="w-4 h-4 text-muted-foreground" />}
-            <span className="text-[10px] text-muted-foreground">{uploading ? "Uploading…" : "Upload"}</span>
+            <span className="text-[11px] text-muted-foreground">{uploading ? "Uploading…" : "Upload"}</span>
             <input type="file" accept="image/*" onChange={handleFile} className="hidden" />
           </label>
         )}

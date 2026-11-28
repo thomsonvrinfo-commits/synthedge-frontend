@@ -33,7 +33,7 @@ function CircleScore({ score, size = 100 }) {
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span className="text-3xl font-bold tabular-nums">{score}</span>
-          <span className="text-[10px] text-muted-foreground">/100</span>
+          <span className="text-[11px] text-muted-foreground">/100</span>
         </div>
       </div>
       <span className="text-xs font-semibold mt-2" style={{ color }}>{label}</span>

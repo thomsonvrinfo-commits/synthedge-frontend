@@ -57,7 +57,7 @@ export default function ReplayBottomBar({
       <div className="flex items-center justify-between px-2 py-1.5 gap-1">
         {/* Left: counter + speed */}
         <div className="flex items-center gap-1.5 flex-shrink-0">
-          <span className="text-[10px] font-mono text-muted-foreground hidden sm:block">
+          <span className="text-[11px] font-mono text-muted-foreground hidden sm:block">
             {visibleCount}/{totalCount}
           </span>
           {/* Speed */}
@@ -93,13 +93,13 @@ export default function ReplayBottomBar({
           {/* -10 */}
           <button onClick={onSkipBack10} className="flex flex-col items-center justify-center w-10 h-10 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary transition-all">
             <SkipBack className="w-4 h-4" />
-            <span className="text-[7px] leading-none mt-0.5">-10</span>
+            <span className="text-[10px] leading-none mt-0.5">-10</span>
           </button>
 
           {/* Step back */}
           <button onClick={onStepBack} className="flex flex-col items-center justify-center w-10 h-10 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary transition-all">
             <ChevronLeft className="w-4 h-4" />
-            <span className="text-[7px] leading-none mt-0.5">Step</span>
+            <span className="text-[10px] leading-none mt-0.5">Step</span>
           </button>
 
           {/* Play/Pause — bigger on mobile */}
@@ -113,13 +113,13 @@ export default function ReplayBottomBar({
           {/* Step forward */}
           <button onClick={onStepForward} className="flex flex-col items-center justify-center w-10 h-10 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary transition-all">
             <ChevronRight className="w-4 h-4" />
-            <span className="text-[7px] leading-none mt-0.5">Step</span>
+            <span className="text-[10px] leading-none mt-0.5">Step</span>
           </button>
 
           {/* +10 */}
           <button onClick={onSkipForward10} className="flex flex-col items-center justify-center w-10 h-10 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary transition-all">
             <SkipForward className="w-4 h-4" />
-            <span className="text-[7px] leading-none mt-0.5">+10</span>
+            <span className="text-[10px] leading-none mt-0.5">+10</span>
           </button>
         </div>
 
@@ -129,14 +129,14 @@ export default function ReplayBottomBar({
             <>
               {pending > 0 && (
                 <div className="text-right">
-                  <p className="text-[9px] text-muted-foreground leading-none">Active</p>
+                  <p className="text-[10px] text-muted-foreground leading-none">Active</p>
                   <p className="text-xs font-bold font-mono leading-tight text-primary">{pending}</p>
                 </div>
               )}
               {total > 0 && (
                 <>
                   <div className="text-right hidden sm:block">
-                    <p className="text-[9px] text-muted-foreground leading-none">W/L</p>
+                    <p className="text-[10px] text-muted-foreground leading-none">W/L</p>
                     <p className="text-xs font-bold font-mono leading-tight">
                       <span className="text-success">{wins}</span>
                       <span className="text-muted-foreground">/</span>
@@ -145,12 +145,12 @@ export default function ReplayBottomBar({
                   </div>
                   {winRate !== null && (
                     <div className="text-right">
-                      <p className="text-[9px] text-muted-foreground leading-none">WR</p>
+                      <p className="text-[10px] text-muted-foreground leading-none">WR</p>
                       <p className="text-xs font-bold font-mono leading-tight">{winRate}%</p>
                     </div>
                   )}
                   <div className="text-right">
-                    <p className="text-[9px] text-muted-foreground leading-none">P/L</p>
+                    <p className="text-[10px] text-muted-foreground leading-none">P/L</p>
                     <p className={cn("text-xs font-bold font-mono leading-tight", totalPL >= 0 ? "text-success" : "text-destructive")}>
                       {totalPL >= 0 ? "+" : ""}{typeof totalPL === "number" ? totalPL.toFixed(2) : "0.00"}
                     </p>

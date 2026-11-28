@@ -70,7 +70,7 @@ export default function TraderDevelopmentScore({ stats, trades = [] }) {
         {radarData.map(d => (
           <div key={d.axis} className="text-center">
             <p className="text-xs font-bold">{Math.round(d.value)}</p>
-            <p className="text-[9px] text-muted-foreground leading-tight">{d.axis}</p>
+            <p className="text-[10px] text-muted-foreground leading-tight">{d.axis}</p>
           </div>
         ))}
       </div>

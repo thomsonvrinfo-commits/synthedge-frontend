@@ -9,7 +9,7 @@ export default function SectionHeader({ number, title, subtitle, right }) {
         </div>
         <div>
           <h2 className="text-sm font-bold uppercase tracking-wide text-primary">{title}</h2>
-          {subtitle && <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>}
+          {subtitle && <p className="hidden sm:block text-xs text-muted-foreground mt-0.5">{subtitle}</p>}
         </div>
       </div>
       {right && <div>{right}</div>}

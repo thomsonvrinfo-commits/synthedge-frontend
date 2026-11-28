@@ -5,7 +5,7 @@ import { CheckSquare, Square } from "lucide-react";
 function Stat({ label, value, className }) {
   return (
     <div className="text-center">
-      <p className="text-[10px] text-muted-foreground">{label}</p>
+      <p className="text-[11px] text-muted-foreground">{label}</p>
       <p className={cn("text-sm font-bold", className)}>{value}</p>
     </div>
   );
@@ -46,7 +46,7 @@ export default function SessionCard({
       <div className="flex items-start justify-between gap-2 mb-2">
         <h3 className="font-bold text-sm truncate flex-1 pr-6">{session.name || "Untitled Session"}</h3>
         <span className={cn(
-          "text-[10px] font-bold px-2 py-0.5 rounded-full flex-shrink-0",
+          "text-[11px] font-bold px-2 py-0.5 rounded-full flex-shrink-0",
           isActive ? "bg-success/15 text-success" : "bg-muted text-muted-foreground"
         )}>
           {isActive ? "Active" : "Completed"}
@@ -56,16 +56,16 @@ export default function SessionCard({
         <p className="text-xs text-muted-foreground mb-1 line-clamp-2">{session.objective}</p>
       )}
       {session.strategy_name && (
-        <p className="text-[10px] text-primary/70 font-medium mb-1">⚙ {session.strategy_name}</p>
+        <p className="text-[11px] text-primary/70 font-medium mb-1">⚙ {session.strategy_name}</p>
       )}
-      <p className="text-[10px] text-muted-foreground/60 mb-3">Started {startedDate}</p>
+      <p className="text-[11px] text-muted-foreground/60 mb-3">Started {startedDate}</p>
       <div className="grid grid-cols-4 gap-2">
         <Stat label="Trades" value={tradeCount} />
         <Stat label="Win%" value={stats.total > 0 ? `${stats.winRate}%` : "—"} />
-        <Stat label="Avg RR" value={stats.total > 0 ? stats.avgRR : "—"} />
+        <Stat label="Avg R" value={stats.realizedCount > 0 ? stats.avgR : "—"} />
         <Stat
           label="P/L"
-          value={stats.total > 0 ? stats.totalPL.toFixed(2) : "—"}
+          value={stats.plTradeCount > 0 ? stats.totalPL.toFixed(2) : "—"}
           className={stats.totalPL > 0 ? "text-success" : stats.totalPL < 0 ? "text-destructive" : ""}
         />
       </div>

@@ -46,14 +46,14 @@ export default function TradeDrawer({
         <Target className="w-3.5 h-3.5 text-primary" />
         <span>Trade</span>
         {trades.length > 0 && (
-          <Badge variant="outline" className="text-[10px] px-1 py-0 h-4">{trades.length}</Badge>
+          <Badge variant="outline" className="text-[11px] px-1 py-0 h-4">{trades.length}</Badge>
         )}
         {open ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
       </button>
 
       {/* Expanded panel — slides in from right */}
       {open && (
-        <div className="absolute right-2 top-10 z-20 w-64 bg-card/95 backdrop-blur-sm border border-border rounded-xl shadow-2xl p-3 space-y-3">
+        <div className="absolute right-2 top-10 z-20 w-[min(16rem,calc(100vw-1rem))] bg-card/95 backdrop-blur-sm border border-border rounded-xl shadow-2xl p-3 space-y-3">
           {/* Active trade indicator */}
           {activeTrade && (
             <div className="p-2 bg-primary/10 border border-primary/20 rounded-lg text-xs text-center text-primary font-medium animate-pulse">
@@ -80,24 +80,24 @@ export default function TradeDrawer({
           {/* Inputs */}
           <div className="space-y-1.5">
             <div>
-              <Label className="text-[10px] text-muted-foreground">Entry</Label>
+              <Label className="text-[11px] text-muted-foreground">Entry</Label>
               <Input type="number" step="any" value={entryPrice} onChange={e => setEntryPrice(e.target.value)}
                 placeholder={currentPrice?.toFixed(dec) || "—"}
                 className="bg-secondary border-border font-mono text-xs mt-0.5 h-7" disabled={!!activeTrade} />
             </div>
             <div>
-              <Label className="text-[10px] text-muted-foreground">Stop Loss</Label>
+              <Label className="text-[11px] text-muted-foreground">Stop Loss</Label>
               <Input type="number" step="any" value={sl} onChange={e => setSl(e.target.value)}
                 className="bg-secondary border-border font-mono text-xs mt-0.5 h-7" disabled={!!activeTrade} />
             </div>
                       <div>
-              <Label className="text-[10px] text-muted-foreground">Take Profit</Label>
+              <Label className="text-[11px] text-muted-foreground">Take Profit</Label>
               <Input type="number" step="any" value={tp} onChange={e => setTp(e.target.value)}
                 className="bg-secondary border-border font-mono text-xs mt-0.5 h-7" disabled={!!activeTrade} />
             </div>
 
             <div>
-              <Label className="text-[10px] text-muted-foreground">
+              <Label className="text-[11px] text-muted-foreground">
                 Stake / Lot Size
               </Label>
               <Input
@@ -110,7 +110,7 @@ export default function TradeDrawer({
                 className="bg-secondary border-border font-mono text-xs mt-0.5 h-7"
                 disabled={!!activeTrade}
               />
-              <p className="text-[9px] text-muted-foreground mt-0.5">
+              <p className="text-[10px] text-muted-foreground mt-0.5">
                 Min: {minVolume ?? "—"}
               </p>
             </div>
@@ -128,14 +128,14 @@ export default function TradeDrawer({
             {activeTrade ? "Trade Active…" : "Place Trade"}
           </Button>
 
-          <p className="text-[9px] text-muted-foreground/50 text-center">[G] Long · [R] Short on chart</p>
+          <p className="text-[10px] text-muted-foreground/50 text-center">[G] Long · [R] Short on chart</p>
 
           {/* Session stats */}
           {(totalTrades > 0 || pendingTrades > 0) && (
             <>
               <div className="h-px bg-border" />
               {pendingTrades > 0 && (
-                <div className="flex items-center justify-between text-[10px] px-2 py-1 rounded-lg bg-primary/10 border border-primary/20">
+                <div className="flex items-center justify-between text-[11px] px-2 py-1 rounded-lg bg-primary/10 border border-primary/20">
                   <span className="text-primary font-medium">Active Trades</span>
                   <span className="font-bold text-primary font-mono">{pendingTrades}</span>
                 </div>
@@ -143,19 +143,19 @@ export default function TradeDrawer({
               <div className="grid grid-cols-3 gap-1 text-center">
                 <div>
                   <p className="text-sm font-bold font-mono">{totalTrades}</p>
-                  <p className="text-[10px] text-muted-foreground">Closed</p>
+                  <p className="text-[11px] text-muted-foreground">Closed</p>
                 </div>
                 <div>
                   <p className="text-sm font-bold font-mono">
                     {totalTrades > 0 ? ((winCount / totalTrades) * 100).toFixed(0) : "—"}%
                   </p>
-                  <p className="text-[10px] text-muted-foreground">Win Rate</p>
+                  <p className="text-[11px] text-muted-foreground">Win Rate</p>
                 </div>
                 <div>
                   <p className={cn("text-sm font-bold font-mono", totalPL >= 0 ? "text-success" : "text-destructive")}>
                     {totalPL >= 0 ? "+" : ""}{typeof totalPL === "number" ? totalPL.toFixed(2) : "0.00"}
                   </p>
-                  <p className="text-[10px] text-muted-foreground">P/L</p>
+                  <p className="text-[11px] text-muted-foreground">P/L</p>
                 </div>
               </div>
 

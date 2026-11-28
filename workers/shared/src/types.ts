@@ -14,6 +14,8 @@ export interface Env {
   // Broker
   BROKER_ENC_KEY?: string;         // base64, 32 bytes, AES-GCM
   METAAPI_TOKEN?: string;
+  /** Your registered Deriv app id (the shared demo id 1089 is used when unset). */
+  DERIV_APP_ID?: string;
 
   // AI Trading Coach
   OPENAI_API_KEY?: string;

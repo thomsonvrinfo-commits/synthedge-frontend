@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { Sparkles, X, Send, MessageSquare } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { Link } from "react-router-dom";
 
 const QUICK_QUESTIONS = [
@@ -22,7 +21,7 @@ export default function AICoachButton() {
 
       {/* Popup */}
       {open && (
-        <div className="fixed bottom-20 right-5 z-50 w-72 bg-card border border-border/80 rounded-2xl shadow-2xl p-4 space-y-3 animate-in slide-in-from-bottom-4 fade-in duration-200">
+        <div className="fixed bottom-[calc(8.5rem+env(safe-area-inset-bottom,0px))] md:bottom-20 right-5 z-50 w-[min(18rem,calc(100vw-2.5rem))] bg-card border border-border/80 rounded-2xl shadow-2xl p-4 space-y-3 animate-in slide-in-from-bottom-4 fade-in duration-200">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-primary" />
@@ -59,7 +58,7 @@ export default function AICoachButton() {
              onClick={() => setOpen(o => !o)}
               aria-label="Ask SynthEdge AI"
                title="Ask SynthEdge AI"
-               className="fixed bottom-5 right-5 z-50 w-14 h-14 flex items-center justify-center bg-primary text-primary-foreground rounded-full shadow-lg hover:bg-primary/90 transition-all hover:scale-105 active:scale-95"
+               className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:bottom-5 right-4 md:right-5 z-50 w-12 h-12 md:w-14 md:h-14 flex items-center justify-center bg-primary text-primary-foreground rounded-full shadow-lg hover:bg-primary/90 transition-all hover:scale-105 active:scale-95"
           >
       <Sparkles className="w-6 h-6" />
            </button>

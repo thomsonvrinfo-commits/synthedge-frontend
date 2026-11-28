@@ -1,5 +1,5 @@
 import type { Env } from "@synthedge/shared";
-import { d1First, d1Run, nowIso, ulid } from "@synthedge/shared";
+import { d1First, d1Run, nowIso, ulid, extractBearerToken, verifyAccessToken } from "@synthedge/shared";
 import { activatePremium } from "@synthedge/shared";
 import {
   buildInitiationHash,
@@ -54,6 +54,14 @@ async function initiate(request: Request, env: Env): Promise<Response> {
     return json({ success: false, error: "paymentRecordId is required." }, 400);
   }
 
+  // Only the signed-in owner of a payment record may start its checkout. This endpoint used to
+  // accept any caller who knew a record id.
+  const token = extractBearerToken(request);
+  const auth = token ? await verifyAccessToken(token, env.JWT_SECRET) : null;
+  if (!auth?.valid || !auth.payload) {
+    return json({ success: false, error: "Not authenticated." }, 401);
+  }
+
   const record = await d1First<PaymentRecordRow>(
     env.DB,
     `SELECT id, created_by_id, amount, method, status, billing_cycle
@@ -62,7 +70,8 @@ async function initiate(request: Request, env: Env): Promise<Response> {
     body.paymentRecordId
   );
 
-  if (!record) {
+  // 404 (not 403) for someone else's record so record ids can't be probed.
+  if (!record || record.created_by_id !== auth.payload.sub) {
     return json({ success: false, error: "Payment record not found." }, 404);
   }
 
@@ -215,7 +224,8 @@ async function result(request: Request, env: Env): Promise<Response> {
   if (isPaidStatus(status)) {
     // FIX: explicit amount check, independent of hash verification, before
     // activating anything.
-    if (paynowAmount && Number(paynowAmount) !== Number(record.amount)) {
+    // Fail CLOSED: a callback that omits the amount is treated as a mismatch, not waved through.
+    if (!paynowAmount || Number(paynowAmount) !== Number(record.amount)) {
       await d1Run(
         env.DB,
         `INSERT INTO payment_audit_log
