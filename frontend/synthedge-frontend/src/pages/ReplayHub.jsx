@@ -21,6 +21,7 @@ import {
   X,
   CheckSquare,
   Square,
+  LineChart,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { computeStats } from "@/lib/traderUtils";
@@ -279,6 +280,25 @@ export default function ReplayHub() {
           className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-warning text-black text-sm font-semibold hover:bg-warning/90 transition-colors flex-shrink-0"
         >
           Start Replay <ArrowRight className="w-4 h-4" />
+        </button>
+      </div>
+
+      {/* Auto-Backtest */}
+      <div className="bg-card border border-border/60 rounded-2xl p-6 flex items-center gap-4">
+        <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
+          <LineChart className="w-6 h-6 text-primary" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <h2 className="font-bold">Auto-Backtest</h2>
+          <p className="text-sm text-muted-foreground">
+            Test your structure and zone rules on every candle, automatically.
+          </p>
+        </div>
+        <button
+          onClick={() => navigate("/backtest/auto")}
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors flex-shrink-0"
+        >
+          Open <ArrowRight className="w-4 h-4" />
         </button>
       </div>
 

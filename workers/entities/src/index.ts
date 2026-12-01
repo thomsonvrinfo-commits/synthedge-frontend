@@ -17,6 +17,8 @@
 //   POST   /uploads                            (Milestone 3 — R2-backed trade
 //   GET    /uploads/:userId/:filename            screenshot storage; GET is
 //                                                 public — see handlers/uploads.ts)
+//   POST   /usage/events                       (product analytics: signed-in users record events;
+//   GET    /usage/stats                          stats are admin-only — handlers/usage.ts)
 //   POST   /account/delete                     (permanent account + data deletion;
 //                                                 re-authenticates with the password)
 //   GET    /broker/connections                 (Milestone 4 — Deriv/MT5 sync;
@@ -57,6 +59,7 @@ import {
 } from "./handlers/subscription";
 import { postUpload, getUpload } from "./handlers/uploads";
 import { deleteAccount } from "./handlers/account";
+import { postUsageEvent, getUsageStats } from "./handlers/usage";
 import {
   listConnections,
   connectDeriv,
@@ -173,6 +176,10 @@ async function router(request: Request, env: Env, ctx?: ExecutionContext): Promi
 
   // -- /uploads (POST only here — GET is handled above, before the auth gate) --
   if (path === "/uploads" && method === "POST") return postUpload(request, env, user);
+
+  // -- /usage -------------------------------------------------------------
+  if (path === "/usage/events" && method === "POST") return postUsageEvent(request, env, user);
+  if (path === "/usage/stats" && method === "GET") return getUsageStats(env, user, url);
 
   // -- /account ----------------------------------------------------------
   if (path === "/account/delete" && method === "POST") return deleteAccount(request, env, user);

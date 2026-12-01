@@ -123,7 +123,7 @@ export const isVolumeSupported = isForexSymbol;
  * @param {number|null} endEpoch - Unix seconds to end at. Omit/null for "latest" (now) —
  *   the original live/gap-fill behavior. Pass an explicit epoch to fetch a specific
  *   historical window (e.g. for backtest replay) instead of always the most recent candles.
- * @returns {Promise<Array<{time, open, high, low, close}>>}
+ * @returns {Promise<Array<{time: string, epoch: number, open: number, high: number, low: number, close: number}>>}
  */
 export function fetchDerivCandles(symbol, granularity = 60, count = 5000, endEpoch = null) {
   return new Promise((resolve, reject) => {
