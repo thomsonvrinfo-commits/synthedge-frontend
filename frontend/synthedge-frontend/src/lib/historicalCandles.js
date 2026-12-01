@@ -45,7 +45,7 @@ const INDEX_NAME_TO_D1_SYMBOL = {
   "Volatility 100 (1s) Index": "Volatility 100 (1s) Index",
 };
 
-async function fetchWorkerCandles(indexName, granularitySeconds, fromEpoch, toEpoch) {
+export async function fetchWorkerCandles(indexName, granularitySeconds, fromEpoch, toEpoch) {
   console.log("INPUT TO HISTORICAL:", indexName);
   const timeframe = SECONDS_TO_TIMEFRAME[granularitySeconds];
   if (!timeframe) {

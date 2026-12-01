@@ -83,6 +83,7 @@ export async function deleteAccount(request: Request, env: Env, user: AuthedUser
     del("trades"),
     del("replay_sessions"),
     del("trading_rules"),
+    del("usage_events"),
     del("trader_profiles"),
     del("user_subscriptions"),
     del("refresh_tokens", "user_id"),

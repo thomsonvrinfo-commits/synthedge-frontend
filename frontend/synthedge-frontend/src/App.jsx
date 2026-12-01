@@ -22,6 +22,8 @@ import Dashboard from '@/pages/Dashboard';
 const Journal = lazy(() => import('@/pages/Journal'));
 const Backtest = lazy(() => import('@/pages/Backtest'));
 const ReplayHub = lazy(() => import('@/pages/ReplayHub'));
+const AutoBacktest = lazy(() => import('@/pages/AutoBacktest'));
+const AdminUsage = lazy(() => import('@/pages/AdminUsage'));
 const Assistant = lazy(() => import('@/pages/Assistant'));
 const Coach = lazy(() => import('@/pages/Coach'));
 const Settings = lazy(() => import('@/pages/Settings'));
@@ -124,6 +126,8 @@ const AuthenticatedApp = () => {
           <Route path="/journal" element={<Journal />} />
           <Route path="/backtest" element={<ReplayHub />} />
           <Route path="/backtest/replay" element={<Backtest />} />
+          <Route path="/backtest/auto" element={<AutoBacktest />} />
+          <Route path="/admin/usage" element={<AdminUsage />} />
           <Route path="/assistant" element={<Assistant />} />
           <Route path="/coach" element={<Coach />} />
           <Route path="/settings" element={<Settings />} />
