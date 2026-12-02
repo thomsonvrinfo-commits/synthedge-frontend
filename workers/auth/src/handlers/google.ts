@@ -6,7 +6,7 @@ import type { Env, UserRow } from '@synthedge/shared';
 import { jsonError } from '@synthedge/shared';
 import { d1First, d1Run, nowIso, ulid } from '@synthedge/shared';
 import { issueSessionTokens } from '../session';
-
+import { getAffiliateReferralCode, queueAffiliateSignup, deliverAffiliateEvent } from '@synthedge/shared';
 export function handleGoogleStart(env: Env): Response {
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_REDIRECT_URI) {
     return jsonError('Google OAuth is not configured', 503);
@@ -66,6 +66,7 @@ export async function handleGoogleCallback(request: Request, env: Env): Promise<
   const email = googleUser.email.trim().toLowerCase();
 
   let user = await d1First<UserRow>(env.DB, 'SELECT id, email, role FROM users WHERE email = ?', email);
+  let isNewUser = false;
 
   if (!user) {
     // New Google signup — password_hash stays NULL forever for this account;
@@ -83,6 +84,15 @@ export async function handleGoogleCallback(request: Request, env: Env): Promise<
       now
     );
     user = { id: userId, email, role: 'user' } as UserRow;
+    isNewUser = true;
+  }
+
+  if (isNewUser && user.role === 'user') {
+    const referralCode = getAffiliateReferralCode(request);
+    if (referralCode) {
+      const eventId = await queueAffiliateSignup(env, user.id, referralCode);
+      if (eventId) await deliverAffiliateEvent(env, eventId);
+    }
   }
 
   // Successful Google-authenticated response redirects back to the frontend
