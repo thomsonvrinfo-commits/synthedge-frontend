@@ -61,6 +61,7 @@ name = "synthedge-auth-production"
 APP_BASE_URL = "https://app.synthedgeapp.co.zw"
 ACCESS_TOKEN_TTL_MIN = "15"
 REFRESH_TOKEN_TTL_DAYS = "30"
+AFFILIATE_API_URL = "https://synthedge-affiliates.thomsonvr-info.workers.dev"
 
 # Same-site as the frontend (synthedgeapp.co.zw) so the HttpOnly,
 # SameSite=Strict `se_refresh` cookie set in session.ts / tokens.ts can

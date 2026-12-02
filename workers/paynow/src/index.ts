@@ -1,6 +1,6 @@
 import type { Env } from "@synthedge/shared";
 import { d1First, d1Run, nowIso, ulid, extractBearerToken, verifyAccessToken } from "@synthedge/shared";
-import { activatePremium } from "@synthedge/shared";
+import { activatePremium, queueAffiliatePayment, deliverAffiliateEvent, drainAffiliateEvents } from "@synthedge/shared";
 import {
   buildInitiationHash,
   isPaidStatus,
@@ -164,6 +164,14 @@ interface ResultPaymentRow {
   status: string;
 }
 
+async function recordAffiliatePayment(env: Env, record: ResultPaymentRow, reference: string): Promise<void> {
+  const plan = record.billing_cycle === 'annual' ? 'annual' : 'monthly';
+  const eventId = await queueAffiliatePayment(
+    env, record.created_by_id, reference, Number(record.amount), plan
+  );
+  if (eventId) await deliverAffiliateEvent(env, eventId);
+}
+
 async function result(request: Request, env: Env): Promise<Response> {
   const text = await request.text();
   const parsed = new URLSearchParams(text);
@@ -196,9 +204,14 @@ async function result(request: Request, env: Env): Promise<Response> {
     return new Response("Payment record not found", { status: 404 });
   }
 
-  // Idempotency: a duplicate callback for an already-approved payment is a
-  // no-op — no DB writes, no second activation.
+  // Approved transactions may retry affiliate delivery, but must not reactivate subscriptions.
   if (record.status === "approved") {
+    if (isPaidStatus(status)) {
+      if (!paynowAmount || Number(paynowAmount) !== Number(record.amount)) {
+        return new Response("Amount mismatch", { status: 400 });
+      }
+      await recordAffiliatePayment(env, record, reference);
+    }
     return new Response("OK");
   }
 
@@ -252,6 +265,9 @@ async function result(request: Request, env: Env): Promise<Response> {
       paymentRecordId: record.id,
       actor: "webhook",
     });
+
+    // Paynow hash, paid status and amount have all been verified at this point.
+    await recordAffiliatePayment(env, record, reference);
 
     return new Response("OK");
   }
@@ -311,6 +327,14 @@ async function poll(request: Request, env: Env): Promise<Response> {
 }
 
 export default {
+  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(
+      drainAffiliateEvents(env).catch((error) => {
+        console.error("[paynow] affiliate outbox drain failed", error);
+      })
+    );
+  },
+
   async fetch(request: Request, env: Env): Promise<Response> {
     try {
       if (request.method === "OPTIONS") {

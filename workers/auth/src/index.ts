@@ -9,7 +9,7 @@ import { handleForgotPassword, handleResetPassword } from './handlers/passwordRe
 import { handleRefresh, handleLogout, handleMe, handleUpdateMe } from './handlers/tokens';
 import { handleInitTrial } from './handlers/trial';
 import { issueSessionTokens } from './session';
-
+import { getAffiliateReferralCode, queueAffiliateSignup, deliverAffiliateEvent } from '@synthedge/shared';
 // ---------------------------------------------------------------------------
 // Scope of  this Worker: IDENTITY ONLY.
 //
@@ -103,6 +103,15 @@ async function router(request: Request, env: Env): Promise<Response> {
       email
     );
     if (!user) return verifyResult;
+
+    // Attribute only a successfully email-verified user. The outbox makes remote failures retryable.
+    if (user.role === 'user') {
+      const referralCode = getAffiliateReferralCode(request);
+      if (referralCode) {
+        const eventId = await queueAffiliateSignup(env, user.id, referralCode);
+        if (eventId) await deliverAffiliateEvent(env, eventId);
+      }
+    }
 
     return issueSessionTokens(env, user, request);
   }

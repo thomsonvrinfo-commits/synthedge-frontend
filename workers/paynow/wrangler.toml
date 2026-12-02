@@ -10,8 +10,13 @@ name = "synthedge-paynow"
 APP_BASE_URL = "https://app.synthedgeapp.co.zw"
 PAYNOW_RETURN_URL = "https://app.synthedgeapp.co.zw/checkout/paynow"
 PAYNOW_RESULT_URL = "https://synthedge-paynow.thomsonvr-info.workers.dev/result"
+AFFILIATE_API_URL = "https://synthedge-affiliates.thomsonvr-info.workers.dev"
 
 [[env.production.d1_databases]]
 binding = "DB"
 database_name = "synthedge-db"
 database_id = "2a1a6ca1-9fa4-4fe0-84a8-ad3f7822b3ef"
+migrations_dir = "../../db/migrations"
+
+[env.production.triggers]
+crons = ["*/5 * * * *"]

@@ -6,6 +6,9 @@ export interface Env {
   KV: KVNamespace;
   BUCKET?: R2Bucket;
 
+  // Server-to-server affiliate integration (secret is never exposed to frontend code).
+  AFFILIATE_API_URL?: string;
+  AFFILIATE_API_KEY?: string;
   // Auth
   JWT_SECRET: string;              // HS256 signing secret for access tokens
   REFRESH_TOKEN_TTL_DAYS?: string; // default 30
