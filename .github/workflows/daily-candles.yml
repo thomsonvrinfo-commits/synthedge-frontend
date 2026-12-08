@@ -1,0 +1,77 @@
+# SynthEdge daily candle update.
+# Copy this file to  .github/workflows/daily-candles.yml  in the repository (the candle-tools/ folder
+# must be at the repository root, next to .github/).
+#
+# SAFE BY DEFAULT: scheduled runs only WRITE if the repository VARIABLE CANDLE_WRITES_ENABLED is the
+# text "true" (Settings -> Secrets and variables -> Actions -> Variables). Until then every run is a
+# dry run that reports what it would do.
+name: Daily candle update
+
+on:
+  schedule:
+    - cron: "20 1 * * *"          # 01:20 UTC every day
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "verify = check symbol mapping only | dry-run = report only | update = write (needs the variable too)"
+        type: choice
+        options: [verify, dry-run, update]
+        default: dry-run
+      only:
+        description: "Only instruments whose name contains this text (blank = all 18)"
+        type: string
+        default: ""
+
+# Never run two updates at once; a queued run waits instead of cancelling one that is writing.
+concurrency:
+  group: candle-update
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    defaults:
+      run:
+        working-directory: candle-tools
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: candle-tools/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run the offline test suite (the job refuses to run if the safety tests fail)
+        run: python -m pytest tests -q -x
+
+      - name: Update candles
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          CANDLE_WRITES_ENABLED: ${{ vars.CANDLE_WRITES_ENABLED }}
+          MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || (vars.CANDLE_WRITES_ENABLED == 'true' && 'update' || 'dry-run') }}
+          ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.only || '' }}
+        run: |
+          if [ -n "$ONLY" ]; then
+            python -m daily_updater.updater --mode "$MODE" --only "$ONLY" --report report.json
+          else
+            python -m daily_updater.updater --mode "$MODE" --report report.json
+          fi
+
+      - name: Keep the run report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: candle-update-report
+          path: candle-tools/report.json
+          if-no-files-found: ignore
+          retention-days: 30
