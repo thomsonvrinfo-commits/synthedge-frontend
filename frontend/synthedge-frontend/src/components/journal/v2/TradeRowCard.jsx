@@ -59,6 +59,15 @@ export default function TradeRowCard({ trade, onEdit, onDelete, onView, selected
           )}>
             {trade.result?.toUpperCase() || "—"}
           </span>
+          {/* Created automatically from a connected broker account (never typed in by hand) */}
+          {trade.broker_trade_ref && (
+            <span
+              className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-primary/10 text-primary"
+              title={`Imported automatically from ${trade.custom_fields?.broker === "deriv" ? "Deriv" : "MT5"}${trade.custom_fields?.account_type === "demo" ? " (demo account)" : ""}`}
+            >
+              BROKER
+            </span>
+          )}
           {/* P/L */}
           <span className={cn("text-sm font-black font-mono", isWin ? "text-emerald-500" : isLoss ? "text-destructive" : "text-muted-foreground")}>
             {pl != null ? `${pl >= 0 ? "+" : ""}$${Math.abs(pl).toFixed(2)}` : "—"}

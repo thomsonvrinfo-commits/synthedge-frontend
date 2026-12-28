@@ -10,7 +10,7 @@ import { createFakeD1, createFakeKV } from "../../shared/src/test-utils/fakeD1";
 import type { Env } from "@synthedge/shared";
 import { signAccessToken, d1First, d1Run, d1All, nowIso, ulid } from "@synthedge/shared";
 import worker from "./index";
-import type { DerivClient, DerivTransaction } from "./broker/derivClient";
+import { DerivAuthError, type DerivClient, type DerivContract } from "./broker/derivClient";
 import type { MetaApiClient, MetaApiDeal } from "./broker/metaApiClient";
 import { decryptToken } from "./broker/crypto";
 
@@ -63,8 +63,8 @@ function req(method: string, path: string, token: string | null, body?: unknown)
 
 function fakeDerivClient(overrides: Partial<DerivClient> = {}): DerivClient {
   return {
-    authorize: overrides.authorize ?? (async () => ({ loginid: "CR900001", is_virtual: false })),
-    fetchProfitTable: overrides.fetchProfitTable ?? (async () => []),
+    listAccounts: overrides.listAccounts ?? (async () => [{ account_id: "CR900001", is_virtual: false }]),
+    fetchClosedContracts: overrides.fetchClosedContracts ?? (async () => []),
   };
 }
 
@@ -118,16 +118,19 @@ describe("Broker connect/disconnect (via direct handler calls, injecting fake cl
       }),
       env,
       { id: userId, role: "user" },
-      { derivClient: fakeDerivClient({ authorize: async () => ({ loginid: "CR900002", is_virtual: true }) }) }
+      { derivClient: fakeDerivClient({ listAccounts: async () => [{ account_id: "CR900002", is_virtual: true }] }) }
     );
     expect(res.status).toBe(201);
-    const conn = (await res.json()) as { account_id: string; account_type: string; encrypted_token: string };
+    const conn = (await res.json()) as { account_id: string; account_type: string; encrypted_token?: string };
     expect(conn.account_id).toBe("CR900002");
     expect(conn.account_type).toBe("demo"); // is_virtual: true
+    // Not even the ciphertext is sent back to the browser.
+    expect(conn.encrypted_token).toBeUndefined();
 
     // The plaintext token must never be stored — only its encryption.
-    expect(conn.encrypted_token).not.toBe("deriv-token-abc");
-    const decrypted = await decryptToken(env, conn.encrypted_token);
+    const row = await d1First<{ encrypted_token: string }>(env.DB, `SELECT encrypted_token FROM broker_connections WHERE created_by_id = ?`, userId);
+    expect(row!.encrypted_token).not.toBe("deriv-token-abc");
+    const decrypted = await decryptToken(env, row!.encrypted_token);
     expect(decrypted).toBe("deriv-token-abc");
   });
 
@@ -154,14 +157,14 @@ describe("Broker connect/disconnect (via direct handler calls, injecting fake cl
     expect(rows).toHaveLength(1);
   });
 
-  it("rejects a Deriv connection when authorize() fails", async () => {
+  it("rejects a Deriv connection when the token is refused", async () => {
     const broker = await import("./handlers/broker");
     const userId = await insertUser(env);
     const res = await broker.connectDeriv(
       new Request("http://x", { method: "POST", body: JSON.stringify({ api_token: "bad-token" }) }),
       env,
       { id: userId, role: "user" },
-      { derivClient: fakeDerivClient({ authorize: async () => { throw new Error("InvalidToken"); } }) }
+      { derivClient: fakeDerivClient({ listAccounts: async () => { throw new DerivAuthError("InvalidToken"); } }) }
     );
     expect(res.status).toBe(400);
   });
@@ -344,18 +347,34 @@ describe("POST /broker/sync and /broker/sync-all", () => {
     return conn.id;
   }
 
-  const SAMPLE_TXNS: DerivTransaction[] = [
-    { contract_id: 1, purchase_time: 1000, sell_time: 1300, profit: 5, contract_type: "CALL", underlying: "R_10" },
-    { contract_id: 2, purchase_time: 2000, sell_time: 2300, profit: -3, contract_type: "PUT", underlying: "R_25" },
-  ];
+  const contract = (id: number, buy: number, sell: number, extra: Partial<DerivContract> = {}): DerivContract => ({
+    contract_id: String(id),
+    transaction_id: null,
+    symbol: "R_10",
+    contract_type: "CALL",
+    buy_price: buy,
+    sell_price: sell,
+    payout: null,
+    purchase_time: 1000 + id,
+    sell_time: 1300 + id,
+    currency: "USD",
+    entry_spot: 100,
+    exit_spot: 101,
+    detail_fetched: true,
+    raw: {},
+    ...extra,
+  });
+  const SAMPLE_TXNS: DerivContract[] = [contract(1, 10, 15), contract(2, 10, 7, { contract_type: "PUT", symbol: "R_25" })];
+  const syncReq = (force = true) =>
+    new Request("http://x/broker/sync", { method: "POST", body: JSON.stringify({ force }) });
 
   it("syncs new trades, updates last_synced_at, and dedups on a second sync with the same data", async () => {
     const broker = await import("./handlers/broker");
     const userId = await insertUser(env);
     await seedDerivConnection(userId);
 
-    const deps = { derivClient: fakeDerivClient({ fetchProfitTable: async () => SAMPLE_TXNS }) };
-    const first = await broker.postSync(env, { id: userId, role: "user" }, deps);
+    const deps = { derivClient: fakeDerivClient({ fetchClosedContracts: async () => SAMPLE_TXNS }) };
+    const first = await broker.postSync(syncReq(), env, { id: userId, role: "user" }, deps);
     const firstBody = (await first.json()) as { results: Array<{ synced: number }> };
     expect(firstBody.results[0]!.synced).toBe(2);
 
@@ -371,37 +390,72 @@ describe("POST /broker/sync and /broker/sync-all", () => {
     expect(conn?.status).toBe("connected");
 
     // Second sync with the exact same transactions must not create duplicates.
-    const second = await broker.postSync(env, { id: userId, role: "user" }, deps);
+    const second = await broker.postSync(syncReq(), env, { id: userId, role: "user" }, deps);
     const secondBody = (await second.json()) as { results: Array<{ synced: number }> };
     expect(secondBody.results[0]!.synced).toBe(0);
     const tradesAfter = await d1All(env.DB, `SELECT * FROM broker_trades WHERE created_by_id = ?`, userId);
     expect(tradesAfter).toHaveLength(2);
   });
 
-  it("marks the connection status='error' (without throwing) when the Deriv API call fails", async () => {
+  it("keeps a transiently failing connection 'connected' with backoff, and marks it 'error' after repeated failures", async () => {
     const broker = await import("./handlers/broker");
     const userId = await insertUser(env);
     await seedDerivConnection(userId);
 
     const deps = {
       derivClient: fakeDerivClient({
-        fetchProfitTable: async () => {
+        fetchClosedContracts: async () => {
           throw new Error("Deriv rate limited");
         },
       }),
     };
-    const res = await broker.postSync(env, { id: userId, role: "user" }, deps);
+    const res = await broker.postSync(syncReq(), env, { id: userId, role: "user" }, deps);
     expect(res.status).toBe(200); // per-connection errors don't fail the whole request
     const body = (await res.json()) as { results: Array<{ error?: string }> };
     expect(body.results[0]!.error).toContain("rate limited");
 
-    const conn = await d1First<{ status: string; last_error: string | null }>(
+    const q = () =>
+      d1First<{ status: string; last_error: string | null; consecutive_failures: number; next_retry_at: string | null }>(
+        env.DB,
+        `SELECT status, last_error, consecutive_failures, next_retry_at FROM broker_connections WHERE created_by_id = ?`,
+        userId
+      );
+    let conn = await q();
+    expect(conn?.status).toBe("connected"); // still retried by the daily job
+    expect(conn?.last_error).toContain("rate limited");
+    expect(conn?.consecutive_failures).toBe(1);
+    expect(conn?.next_retry_at).not.toBeNull();
+
+    // a backoff is never bypassed (even by "Sync now") and each account has a 30s cooldown; let both expire between attempts
+    const expire = () => d1Run(env.DB, `UPDATE broker_connections SET next_retry_at = NULL, sync_lock_until = NULL WHERE created_by_id = ?`, userId);
+    await expire();
+    await broker.postSync(syncReq(), env, { id: userId, role: "user" }, deps);
+    await expire();
+    await broker.postSync(syncReq(), env, { id: userId, role: "user" }, deps);
+    conn = await q();
+    expect(conn?.status).toBe("error");
+    expect(conn?.consecutive_failures).toBe(3);
+  });
+
+  it("marks a connection 'error' immediately (no retry) when Deriv rejects the token", async () => {
+    const broker = await import("./handlers/broker");
+    const userId = await insertUser(env);
+    await seedDerivConnection(userId);
+    const deps = {
+      derivClient: fakeDerivClient({
+        fetchClosedContracts: async () => {
+          throw new DerivAuthError("token expired");
+        },
+      }),
+    };
+    await broker.postSync(syncReq(), env, { id: userId, role: "user" }, deps);
+    const conn = await d1First<{ status: string; next_retry_at: string | null }>(
       env.DB,
-      `SELECT status, last_error FROM broker_connections WHERE created_by_id = ?`,
+      `SELECT status, next_retry_at FROM broker_connections WHERE created_by_id = ?`,
       userId
     );
     expect(conn?.status).toBe("error");
-    expect(conn?.last_error).toContain("rate limited");
+    expect(conn?.next_retry_at).toBeNull();
   });
 
   it("only syncs the caller's own connections via POST /broker/sync", async () => {
@@ -411,8 +465,8 @@ describe("POST /broker/sync and /broker/sync-all", () => {
     await seedDerivConnection(userA);
     await seedDerivConnection(userB);
 
-    const deps = { derivClient: fakeDerivClient({ fetchProfitTable: async () => SAMPLE_TXNS }) };
-    const res = await broker.postSync(env, { id: userA, role: "user" }, deps);
+    const deps = { derivClient: fakeDerivClient({ fetchClosedContracts: async () => SAMPLE_TXNS }) };
+    const res = await broker.postSync(syncReq(), env, { id: userA, role: "user" }, deps);
     const body = (await res.json()) as { results: unknown[] };
     expect(body.results).toHaveLength(1); // not userB's connection too
   });
@@ -428,7 +482,7 @@ describe("POST /broker/sync and /broker/sync-all", () => {
     const forbidden = await broker.postSyncAll(env, { id: userA, role: "user" });
     expect(forbidden.status).toBe(403);
 
-    const deps = { derivClient: fakeDerivClient({ fetchProfitTable: async () => SAMPLE_TXNS }) };
+    const deps = { derivClient: fakeDerivClient({ fetchClosedContracts: async () => SAMPLE_TXNS }) };
     const res = await broker.postSyncAll(env, { id: admin, role: "admin" }, deps);
     expect(res.status).toBe(200);
     const body = (await res.json()) as { processed: number; errors: number };
@@ -451,7 +505,7 @@ describe("POST /broker/sync and /broker/sync-all", () => {
       { positionId: "p1", entryType: "DEAL_ENTRY_IN", type: "DEAL_TYPE_BUY", time: "2024-01-01T00:00:00Z", volume: 1, price: 1.1, symbol: "EURUSD" },
       { positionId: "p1", entryType: "DEAL_ENTRY_OUT", time: "2024-01-01T01:00:00Z", price: 1.11, profit: 100 },
     ];
-    const res = await broker.postSync(env, { id: userId, role: "user" }, {
+    const res = await broker.postSync(syncReq(), env, { id: userId, role: "user" }, {
       derivClient: fakeDerivClient(),
       metaApiClient: fakeMetaApiClient({ getHistoryDeals: async () => deals }),
     });

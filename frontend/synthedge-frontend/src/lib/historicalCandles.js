@@ -46,14 +46,12 @@ const INDEX_NAME_TO_D1_SYMBOL = {
 };
 
 export async function fetchWorkerCandles(indexName, granularitySeconds, fromEpoch, toEpoch) {
-  console.log("INPUT TO HISTORICAL:", indexName);
   const timeframe = SECONDS_TO_TIMEFRAME[granularitySeconds];
   if (!timeframe) {
     throw new Error(`Unsupported granularity for historical data: ${granularitySeconds}s`);
   }
 
   const d1Symbol = INDEX_NAME_TO_D1_SYMBOL[indexName];
-  console.log("D1 SYMBOL OUTPUT:", d1Symbol);
   if (!d1Symbol) {
     throw new Error(`No D1 mapping for index: ${indexName}`);
   }
@@ -90,6 +88,25 @@ export async function fetchWorkerCandles(indexName, granularitySeconds, fromEpoc
     close: c.close,
     volume: c.volume,
   }));
+}
+
+/**
+ * First and last stored date for a market ({ from, to } in epoch seconds), or null if the
+ * server cannot say (for example an older candles worker without /range).
+ */
+export async function fetchMarketRange(indexName) {
+  const d1Symbol = INDEX_NAME_TO_D1_SYMBOL[indexName];
+  if (!d1Symbol) return null;
+  const url = new URL(`${WORKER_BASE_URL}/range`);
+  url.searchParams.set("symbol", d1Symbol);
+  try {
+    const res = await authorizedFetch(url.toString());
+    if (!res.ok) return null;
+    const data = await res.json();
+    return Number.isFinite(data?.from) ? { from: data.from, to: data.to } : null;
+  } catch {
+    return null;
+  }
 }
 
 const DERIV_MAX_CANDLES_PER_CALL = 5000;

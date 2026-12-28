@@ -1,14 +1,20 @@
-// Symbols with M1 history in the candles worker (R2). Names match INDEX_NAME_TO_D1_SYMBOL.
-export const AUTO_BACKTEST_SYMBOLS = [
-  "Volatility 10",
-  "Volatility 25",
-  "Volatility 50",
-  "Volatility 75",
-  "Volatility 100",
-];
+// The 18 Volatility indices with M1 history in the candles worker (R2).
+export const MARKET_NUMBERS = [5, 10, 15, 25, 30, 50, 75, 90, 100];
+
+/** "Volatility 50" or "Volatility 50 (1s)". */
+export function marketName(number, oneSecond) {
+  return `Volatility ${number}${oneSecond ? " (1s)" : ""}`;
+}
+
+export const AUTO_BACKTEST_SYMBOLS = [false, true].flatMap((oneSecond) => MARKET_NUMBERS.map((n) => marketName(n, oneSecond)));
+
+export function parseMarket(symbol) {
+  const match = /^Volatility (\d+)( \(1s\))?$/.exec(symbol || "");
+  return match ? { number: Number(match[1]), oneSecond: !!match[2] } : { number: 50, oneSecond: false };
+}
 
 // Typical spreads in price units, measured from Deriv MT5 exports (Jan 2025 to Nov 2026).
-// Spreads vary by broker and over time, so the page lets the user change this.
+// Only used for the 5-minute entry, and only for the markets that have been measured.
 export const DEFAULT_SPREAD = {
   "Volatility 50": 0.028,
   "Volatility 75": 28.77,

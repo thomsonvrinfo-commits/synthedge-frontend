@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { listConnections, listBrokerTrades } from "@/api/broker";
+import { listConnections, listBrokerTrades, syncBroker } from "@/api/broker";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { cn } from "@/lib/utils";
 import { AlertTriangle, RefreshCw, Radio } from "lucide-react";
@@ -8,6 +8,19 @@ import BrokerTradeDetail from "./BrokerTradeDetail";
 
 function brokerBadge(broker) {
   return broker === "deriv" ? "Deriv" : "MT5";
+}
+const QUALITY_BADGE = {
+  partial: { text: "details loading", cls: "bg-warning/15 text-warning" },
+  legacy: { text: "re-checking", cls: "bg-warning/15 text-warning" },
+  imported: { text: "imported", cls: "bg-muted text-muted-foreground" },
+};
+function tradeSubtitle(t) {
+  const when = new Date(t.closed_at || t.opened_at).toLocaleString();
+  if (t.broker === "deriv") {
+    const stake = t.stake != null ? `Stake ${Number(t.stake).toFixed(2)}` : null;
+    return [t.contract_type, stake, when].filter(Boolean).join(" · ");
+  }
+  return [t.side.toUpperCase(), t.volume != null ? t.volume : null, when].filter(v => v !== null).join(" · ");
 }
 function timeAgo(iso) {
   if (!iso) return "never";
@@ -24,6 +37,8 @@ export default function BrokerTradesView() {
   const { user } = useCurrentUser();
   const queryClient = useQueryClient();
   const [selected, setSelected] = useState(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [syncError, setSyncError] = useState(null);
 
   const { data: connections = [] } = useQuery({
     queryKey: ["brokerConnections", user?.id],
@@ -39,9 +54,24 @@ export default function BrokerTradesView() {
   const errorConns = connections.filter(c => c.status === "error");
   const lastSync = connections.map(c => c.last_synced_at).filter(Boolean).sort((a, b) => new Date(b) - new Date(a))[0];
 
-  const refresh = () => {
-    queryClient.invalidateQueries({ queryKey: ["brokerTrades", user?.id] });
-    queryClient.invalidateQueries({ queryKey: ["brokerConnections", user?.id] });
+  // "Refresh" now really asks the broker for new trades (it used to only re-read our own database).
+  const refresh = async () => {
+    setRefreshing(true);
+    setSyncError(null);
+    try {
+      const { results } = await syncBroker(true);
+      const failed = results.find(r => r.error);
+      const waiting = results.find(r => r.skipped === "backoff");
+      if (failed) setSyncError(failed.error);
+      else if (waiting) setSyncError("Deriv asked us to slow down — SynthEdge will retry automatically" + (waiting.retry_at ? " at " + new Date(waiting.retry_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "") + ".");
+    } catch (e) {
+      setSyncError(e?.message || "Sync failed");
+    } finally {
+      queryClient.invalidateQueries({ queryKey: ["brokerTrades"] });
+      queryClient.invalidateQueries({ queryKey: ["brokerConnections"] });
+      queryClient.invalidateQueries({ queryKey: ["trades"] }); // new broker trades are journaled automatically
+      setRefreshing(false);
+    }
   };
 
   return (
@@ -56,12 +86,14 @@ export default function BrokerTradesView() {
         </div>
       )}
 
+      {syncError && <p className="text-xs text-destructive">{syncError}</p>}
+
       <div className="flex items-center justify-between">
         <p className="text-xs text-muted-foreground">
           {connections.length ? `Last synced ${timeAgo(lastSync)}` : "No connected accounts yet"}
         </p>
-        <button onClick={refresh} className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
-          <RefreshCw className="w-3.5 h-3.5" /> Refresh
+        <button onClick={refresh} disabled={refreshing} className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50">
+          <RefreshCw className={cn("w-3.5 h-3.5", refreshing && "animate-spin")} /> {refreshing ? "Syncing…" : "Refresh"}
         </button>
       </div>
 
@@ -90,10 +122,15 @@ export default function BrokerTradesView() {
                 {brokerBadge(t.broker)}
               </span>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold truncate">{t.symbol}</p>
-                <p className="text-xs text-muted-foreground truncate">
-                  {t.side.toUpperCase()} · {t.volume} · {new Date(t.closed_at || t.opened_at).toLocaleString()}
+                <p className="text-sm font-semibold truncate">
+                  {t.symbol}
+                  {QUALITY_BADGE[t.data_quality] && (
+                    <span className={cn("ml-2 align-middle text-[10px] font-semibold px-1.5 py-0.5 rounded-md", QUALITY_BADGE[t.data_quality].cls)}>
+                      {QUALITY_BADGE[t.data_quality].text}
+                    </span>
+                  )}
                 </p>
+                <p className="text-xs text-muted-foreground truncate">{tradeSubtitle(t)}</p>
               </div>
               <div className="text-right flex-shrink-0">
                 <p className={cn("text-sm font-bold", t.result === "win" ? "text-success" : t.result === "loss" ? "text-destructive" : "text-muted-foreground")}>

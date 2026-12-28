@@ -6,7 +6,12 @@ import { jsonError, d1First, d1All, d1Run, nowIso, ulid } from "@synthedge/share
 import { encryptToken } from "../broker/crypto";
 import { liveDerivClient, type DerivClient } from "../broker/derivClient";
 import { createMetaApiClient, type MetaApiClient } from "../broker/metaApiClient";
-import { syncUserConnections, syncAllConnections, type BrokerConnectionRow, type SyncDeps } from "../broker/sync";
+import {
+  syncUserConnections,
+  syncAllConnections,
+  type BrokerConnectionRow,
+  type SyncDeps,
+} from "../broker/sync";
 
 interface AuthedUser {
   id: string;
@@ -19,7 +24,7 @@ export interface BrokerOverrides {
   metaApiClient?: MetaApiClient | null;
 }
 
-export function resolveSyncDeps(env: Env, overrides?: BrokerOverrides, forceHours?: number): SyncDeps {
+export function resolveSyncDeps(env: Env, overrides?: BrokerOverrides, forceHours?: number, force?: boolean): SyncDeps {
   return {
     derivClient: overrides?.derivClient ?? liveDerivClient,
     metaApiClient:
@@ -29,6 +34,10 @@ export function resolveSyncDeps(env: Env, overrides?: BrokerOverrides, forceHour
           ? createMetaApiClient(env.METAAPI_TOKEN)
           : null,
     forceHours,
+    force,
+    // production-only protections against bursting Deriv (tests leave these at 0):
+    cooldownMs: 30_000, // refuse a second sync of the same account within 30s of the last one ending
+    paceMs: 1000, // pause between accounts in one request
   };
 }
 
@@ -36,7 +45,8 @@ export function resolveSyncDeps(env: Env, overrides?: BrokerOverrides, forceHour
 export async function listConnections(env: Env, user: AuthedUser): Promise<Response> {
   const rows = await d1All(
     env.DB,
-    `SELECT id, broker, account_id, account_type, status, last_synced_at, connected_at, display_name, server, last_error
+    `SELECT id, broker, account_id, account_type, status, last_synced_at, connected_at, display_name, server, last_error,
+            consecutive_failures, next_retry_at
      FROM broker_connections WHERE created_by_id = ? ORDER BY connected_at DESC LIMIT 50`,
     user.id
   );
@@ -44,6 +54,9 @@ export async function listConnections(env: Env, user: AuthedUser): Promise<Respo
 }
 
 // -- POST /broker/connect/deriv -----------------------------------------------
+// Takes a Deriv Personal Access Token (PAT). One token can own several Options
+// accounts (typically a real and a demo one); every account found becomes its
+// own connection so each syncs independently.
 interface ConnectDerivBody {
   api_token?: string;
 }
@@ -55,64 +68,82 @@ export async function connectDeriv(
   overrides?: BrokerOverrides
 ): Promise<Response> {
   const body = await request.json<ConnectDerivBody>().catch(() => null);
-  if (!body?.api_token) return jsonError("Missing api_token", 400);
+  const token = body?.api_token?.trim();
+  if (!token) return jsonError("Missing api_token", 400);
 
   const derivClient = overrides?.derivClient ?? liveDerivClient;
-  let authInfo;
+  let accounts;
   try {
-    authInfo = await derivClient.authorize(body.api_token);
+    accounts = await derivClient.listAccounts(token);
   } catch (e) {
     return jsonError(`Deriv authentication failed: ${e instanceof Error ? e.message : String(e)}`, 400);
+  }
+  if (!accounts.length) {
+    return jsonError("No Deriv Options accounts were found for this token.", 400);
   }
 
   let encrypted: string;
   try {
-    encrypted = await encryptToken(env, body.api_token);
+    encrypted = await encryptToken(env, token);
   } catch (e) {
     return jsonError(e instanceof Error ? e.message : String(e), 503);
   }
 
-  const accountType = authInfo.is_virtual ? "demo" : "live";
   const now = nowIso();
+  const rows: Record<string, unknown>[] = [];
+  let createdAny = false;
 
-  const existing = await d1First<{ id: string }>(
-    env.DB,
-    `SELECT id FROM broker_connections WHERE created_by_id = ? AND broker = 'deriv' AND account_id = ?`,
-    user.id,
-    authInfo.loginid
-  );
-
-  if (existing) {
-    await d1Run(
+  for (const acct of accounts) {
+    const accountType = acct.is_virtual ? "demo" : "live";
+    const existing = await d1First<{ id: string }>(
       env.DB,
-      `UPDATE broker_connections SET status = 'connected', encrypted_token = ?, connected_at = ?, last_error = NULL, account_type = ?, updated_date = ? WHERE id = ?`,
-      encrypted,
-      now,
-      accountType,
-      now,
-      existing.id
+      `SELECT id FROM broker_connections WHERE created_by_id = ? AND broker = 'deriv' AND account_id = ?`,
+      user.id,
+      acct.account_id
     );
-    const updated = await d1First(env.DB, `SELECT * FROM broker_connections WHERE id = ?`, existing.id);
-    return Response.json(updated);
+    if (existing) {
+      await d1Run(
+        env.DB,
+        `UPDATE broker_connections
+            SET status = 'connected', encrypted_token = ?, connected_at = ?, last_error = NULL, account_type = ?,
+                consecutive_failures = 0, next_retry_at = NULL, updated_date = ?
+          WHERE id = ?`,
+        encrypted,
+        now,
+        accountType,
+        now,
+        existing.id
+      );
+      rows.push((await d1First(env.DB, `SELECT * FROM broker_connections WHERE id = ?`, existing.id))!);
+    } else {
+      const id = ulid();
+      await d1Run(
+        env.DB,
+        `INSERT INTO broker_connections (id, created_by_id, broker, account_id, account_type, status, connected_at, display_name, encrypted_token, created_date, updated_date)
+         VALUES (?, ?, 'deriv', ?, ?, 'connected', ?, ?, ?, ?, ?)`,
+        id,
+        user.id,
+        acct.account_id,
+        accountType,
+        now,
+        acct.account_id,
+        encrypted,
+        now,
+        now
+      );
+      createdAny = true;
+      rows.push((await d1First(env.DB, `SELECT * FROM broker_connections WHERE id = ?`, id))!);
+    }
   }
 
-  const id = ulid();
-  await d1Run(
-    env.DB,
-    `INSERT INTO broker_connections (id, created_by_id, broker, account_id, account_type, status, connected_at, display_name, encrypted_token, created_date, updated_date)
-     VALUES (?, ?, 'deriv', ?, ?, 'connected', ?, ?, ?, ?, ?)`,
-    id,
-    user.id,
-    authInfo.loginid,
-    accountType,
-    now,
-    authInfo.loginid,
-    encrypted,
-    now,
-    now
-  );
-  const created = await d1First(env.DB, `SELECT * FROM broker_connections WHERE id = ?`, id);
-  return Response.json(created, { status: 201 });
+  // Backwards compatible: the response is still a single connection (the real account if
+  // there is one), with every connection that was linked listed under `connections`.
+  const primary = rows.find((r) => r.account_type === "live") ?? rows[0]!;
+  const safe = (r: Record<string, unknown>) => {
+    const { encrypted_token: _t, ...rest } = r;
+    return rest;
+  };
+  return Response.json({ ...safe(primary), connections: rows.map(safe) }, { status: createdAny ? 201 : 200 });
 }
 
 // -- POST /broker/connect/mt5 ---------------------------------------------------
@@ -310,15 +341,18 @@ export async function updateBrokerTrade(request: Request, env: Env, user: Authed
 }
 
 // -- POST /broker/sync (self-service: syncs the caller's own connections) --------------
-export async function postSync(env: Env, user: AuthedUser, overrides?: BrokerOverrides): Promise<Response> {
-  const results = await syncUserConnections(env, user.id, resolveSyncDeps(env, overrides));
+// Called on app open (force omitted -> throttled: skips accounts synced in the last
+// ~10 minutes or in failure backoff) and by "Sync now" (force: true).
+export async function postSync(request: Request, env: Env, user: AuthedUser, overrides?: BrokerOverrides): Promise<Response> {
+  const body = await request.json<{ force?: boolean }>().catch(() => null);
+  const results = await syncUserConnections(env, user.id, resolveSyncDeps(env, overrides, undefined, body?.force === true));
   return Response.json({ ok: true, results });
 }
 
 // -- POST /broker/sync-all (admin-only: syncs every connected account) ----------------
 export async function postSyncAll(env: Env, user: AuthedUser, overrides?: BrokerOverrides): Promise<Response> {
   if (user.role !== "admin") return jsonError("Admin role required", 403);
-  const results = await syncAllConnections(env, resolveSyncDeps(env, overrides));
+  const results = await syncAllConnections(env, resolveSyncDeps(env, overrides, undefined, true));
   const errors = results.filter((r) => r.error).length;
   return Response.json({ ok: true, processed: results.length, errors, results });
 }

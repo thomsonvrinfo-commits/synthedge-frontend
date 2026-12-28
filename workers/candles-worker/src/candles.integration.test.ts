@@ -464,4 +464,16 @@ describe("Candles Worker — symbol coverage (all R2-backed instruments)", () =>
   it("ALLOWED_SYMBOLS and the folder table cover exactly 18 instruments", () => {
     expect(cases.length).toBe(18);
   });
+
+  it("reports the first and last stored month for an instrument", async () => {
+    const env = makeEnv();
+    await seedR2(env, FOLDER, generateM1Candles(Date.UTC(2015, 2, 10) / 1000, 5));
+    await seedR2(env, FOLDER, generateM1Candles(Date.UTC(2026, 10, 10) / 1000, 5));
+    const token = await premiumToken(env);
+    const url = `https://example.com/range?symbol=${encodeURIComponent(SYMBOL)}`;
+    const res = await worker.fetch(new Request(url, { headers: { Authorization: `Bearer ${token}` } }), env);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ symbol: SYMBOL, from: Date.UTC(2015, 2, 1) / 1000, to: Date.UTC(2026, 11, 1) / 1000 - 1 });
+    expect((await worker.fetch(new Request(url), env)).status).toBe(401);
+  });
 });

@@ -133,14 +133,14 @@ interface Swing {
   used: boolean;
 }
 
-function isSwingHigh(cs: Candle[], i: number, n: number): boolean {
+export function isSwingHigh(cs: Candle[], i: number, n: number): boolean {
   for (let m = 1; m <= n; m++) {
     if (!(cs[i].high > cs[i - m].high && cs[i].high >= cs[i + m].high)) return false;
   }
   return true;
 }
 
-function isSwingLow(cs: Candle[], i: number, n: number): boolean {
+export function isSwingLow(cs: Candle[], i: number, n: number): boolean {
   for (let m = 1; m <= n; m++) {
     if (!(cs[i].low < cs[i - m].low && cs[i].low <= cs[i + m].low)) return false;
   }
@@ -168,6 +168,8 @@ export function runBacktest(candles: Candle[], userCfg: Partial<Config> = {}): R
 
   const setups: Setup[] = [];
   const trades: Trade[] = [];
+  // Only the still-open trades are checked on each candle; years of history would be slow otherwise.
+  let open: Trade[] = [];
   let pending: Setup | null = null;
   let lastHigh: Swing | null = null;
   let lastLow: Swing | null = null;
@@ -178,10 +180,12 @@ export function runBacktest(candles: Candle[], userCfg: Partial<Config> = {}): R
     const k = candles[j];
 
     // 1. Resolve trades that were already open before this candle.
-    for (const t of trades) {
-      if (t.result !== "open" || t.entryIndex >= j) continue;
-      if (slHit(t, k)) closeTrade(t, k, j, "loss"); // SL first: conservative
-      else if (tpHit(t, k)) closeTrade(t, k, j, "win");
+    if (open.length) {
+      for (const t of open) {
+        if (slHit(t, k)) closeTrade(t, k, j, "loss"); // SL first: conservative
+        else if (tpHit(t, k)) closeTrade(t, k, j, "win");
+      }
+      open = open.filter((t) => t.result === "open");
     }
 
     // 2. Does this candle retest the live zone?
@@ -218,6 +222,7 @@ export function runBacktest(candles: Candle[], userCfg: Partial<Config> = {}): R
           trades.push(t);
           pending.status = "filled";
           if (slHit(t, k)) closeTrade(t, k, j, "loss"); // fell straight through the zone
+          else open.push(t);
         }
         pending = null;
       }

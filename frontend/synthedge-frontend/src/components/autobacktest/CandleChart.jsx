@@ -32,7 +32,7 @@ function fmtPrice(v) {
  * candles: [[o,h,l,c], ...]   zone: { i0, i1, high, low }   swing: { i0, i1, price }
  * lines: [{ price, label, color, dashed, optional }]   markers: [{ i, price, color }]
  */
-export default function CandleChart({ candles, t0, step, zone = null, swing = null, lines = [], markers = [], bosIndex = null, direction, height = 300, ariaLabel = "" }) {
+export default function CandleChart({ candles, t0, step, zone = null, swing = null, lines = [], markers = [], bosIndex = null, direction, height = 300, ariaLabel = "", showPrices = true }) {
   const W = 600, H = height, L = 8, R = 84, T = 14, B = 24;
   const n = candles.length;
   const st = (W - L - R) / n;
@@ -83,7 +83,7 @@ export default function CandleChart({ candles, t0, step, zone = null, swing = nu
       {shown.map((ln) => (
         <g key={ln.label}>
           <line x1={zone ? X(zone.i0) : L} x2={xe} y1={Y(ln.price)} y2={Y(ln.price)} stroke={ln.color} strokeWidth="1.3" strokeDasharray={ln.dashed ? "4 3" : undefined} />
-          <text x={xe + 4} y={Y(ln.price) + 4} fontSize="11" fill={COLORS.text}>{ln.label} {fmtPrice(ln.price)}</text>
+          <text x={xe + 4} y={Y(ln.price) + 4} fontSize="11" fill={COLORS.text}>{ln.label}{showPrices ? ` ${fmtPrice(ln.price)}` : ""}</text>
         </g>
       ))}
       {offChart.map((ln, k) => (
@@ -92,7 +92,7 @@ export default function CandleChart({ candles, t0, step, zone = null, swing = nu
         </text>
       ))}
       {bosIndex != null && bosIndex >= 0 && bosIndex < n && (
-        <text textAnchor="middle" x={X(bosIndex)} y={direction === "buy" ? Y(candles[bosIndex][1]) - 6 : Y(candles[bosIndex][2]) + 14} fontSize="11" fill={COLORS.text}>BOS</text>
+        <text textAnchor="middle" x={X(bosIndex)} y={direction === "buy" ? Y(candles[bosIndex][1]) - 6 : Y(candles[bosIndex][2]) + 14} fontSize="11" fill={COLORS.text}>Break</text>
       )}
       {markers.map((m, k) => (
         <circle key={k} cx={X(m.i)} cy={Y(m.price)} r={m.r || 5} fill={m.color} stroke="hsl(var(--card))" strokeWidth="2" />

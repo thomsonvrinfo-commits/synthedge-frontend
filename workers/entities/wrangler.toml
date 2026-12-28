@@ -23,7 +23,7 @@ crons = ["0 * * * *"]
 [vars]
 APP_BASE_URL = "https://synthedgeapp.co.zw"
 # Register your own app at https://api.deriv.com and put its numeric id here (1089 = shared public demo id).
-DERIV_APP_ID = "1089"
+DERIV_APP_ID = "34BczprUbycvVDPXzAHHc"
 
 [env.staging]
 name = "synthedge-entities-staging"
@@ -33,6 +33,7 @@ crons = ["0 * * * *"]
 
 [env.staging.vars]
 APP_BASE_URL = "https://synthedgeapp.co.zw"
+DERIV_APP_ID = "34BczprUbycvVDPXzAHHc"
 
 [[env.staging.d1_databases]]
 binding = "DB"
@@ -53,6 +54,7 @@ name = "synthedge-entities-production"
 
 [env.production.vars]
 APP_BASE_URL = "https://app.synthedgeapp.co.zw"
+DERIV_APP_ID = "34BczprUbycvVDPXzAHHc"
 
 [[env.production.d1_databases]]
 binding = "DB"

@@ -43,6 +43,8 @@ export interface BrokerConnection {
   display_name?: string;
   server?: string;
   last_error?: string;
+  consecutive_failures?: number;
+  next_retry_at?: string | null;
   [key: string]: unknown;
 }
 
@@ -70,6 +72,12 @@ export interface BrokerTrade {
   result: "win" | "loss" | "breakeven";
   emotion_tag?: string;
   note?: string;
+  /** verified = from the broker's own per-trade data; partial = real P&L but some fields still missing;
+   *  imported = from an MT5 statement file; legacy = old sync, being re-checked */
+  data_quality?: "verified" | "partial" | "imported" | "legacy";
+  source?: "auto" | "csv";
+  contract_type?: string | null;
+  stake?: number | null;
   raw_payload?: Record<string, unknown>;
   [key: string]: unknown;
 }
@@ -105,4 +113,29 @@ export async function listBrokerTrades(params: ListBrokerTradesParams = {}): Pro
 
 export async function updateBrokerTrade(id: string, data: { emotion_tag?: string; note?: string }): Promise<BrokerTrade> {
   return apiClient.patch<BrokerTrade>(`/broker/trades/${id}`, data);
+}
+
+
+export interface SyncResultItem {
+  connectionId: string;
+  broker: "deriv" | "mt5_exness";
+  synced: number;
+  updated?: number;
+  partial?: number;
+  /** Journal entries created automatically from broker trades during this sync */
+  journaled?: number;
+  journal_error?: string;
+  /** 'recent' | 'backoff' | 'busy' | 'manual-import' */
+  skipped?: string;
+  /** with skipped 'backoff': when the next attempt will be made (ISO) */
+  retry_at?: string;
+  error?: string;
+}
+
+/**
+ * Pulls new trades from the broker. `force: false` (app open) is throttled server-side
+ * (skips accounts synced in the last ~10 min); `force: true` is the manual "Sync now".
+ */
+export async function syncBroker(force = false): Promise<{ ok: true; results: SyncResultItem[] }> {
+  return apiClient.post<{ ok: true; results: SyncResultItem[] }>("/broker/sync", { force });
 }

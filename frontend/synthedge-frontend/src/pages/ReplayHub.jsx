@@ -289,9 +289,9 @@ export default function ReplayHub() {
           <LineChart className="w-6 h-6 text-primary" />
         </div>
         <div className="flex-1 min-w-0">
-          <h2 className="font-bold">Auto-Backtest</h2>
+          <h2 className="font-bold">Auto-Backtest <span className="ml-1 rounded-full bg-warning/15 text-warning text-[10px] font-bold px-2 py-0.5 align-middle">PREMIUM</span></h2>
           <p className="text-sm text-muted-foreground">
-            Test your structure and zone rules on every candle, automatically.
+            See how the zone strategy would have done in the past, automatically.
           </p>
         </div>
         <button

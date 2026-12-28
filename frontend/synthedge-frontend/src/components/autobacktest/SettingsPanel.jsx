@@ -1,154 +1,124 @@
-import React from "react";
-import { Link } from "react-router-dom";
-import { Crown } from "lucide-react";
+import React, { useState } from "react";
 import { Switch } from "@/components/ui/switch";
-import { trackUsage } from "@/api/usage";
 import { cn } from "@/lib/utils";
-import { AUTO_BACKTEST_SYMBOLS, defaultSpreadFor } from "@/lib/autoBacktest/symbols";
+import { MARKET_NUMBERS, marketName, parseMarket } from "@/lib/autoBacktest/symbols";
+import { PRESETS, presetRange, toDateInput, HISTORY_START } from "@/lib/autoBacktest/dates";
+import { fmtDay } from "@/lib/autoBacktest/report";
 
-const inputCls = "w-full h-10 bg-background border border-border rounded-lg px-3 text-sm text-foreground focus:outline-none focus:border-primary/40";
-const labelCls = "text-xs font-semibold text-muted-foreground mb-1.5 block";
+const card = "bg-card border border-border/60 rounded-2xl p-4 space-y-3";
+const inputCls = "w-full min-w-0 h-11 bg-background border border-border rounded-xl px-2.5 text-sm text-foreground focus:outline-none focus:border-primary";
+const choice = (on) =>
+  cn("h-12 rounded-xl border text-base font-bold transition-colors", on ? "bg-primary text-primary-foreground border-primary" : "bg-background border-border text-foreground hover:border-primary/50");
 
-function Chips({ options, value, onChange, disabled = false, onLocked = undefined }) {
+function Toggle({ title, checked, onChange }) {
   return (
-    <div className="flex flex-wrap gap-2">
-      {options.map((o) => (
-        <button
-          key={o.value} type="button" disabled={disabled || o.disabled} onClick={() => (o.locked ? onLocked?.(o.value) : onChange(o.value))}
-          className={cn(
-            "h-10 px-3 rounded-lg border text-sm font-semibold transition-colors disabled:opacity-40",
-            o.locked && "opacity-60",
-            value === o.value ? "bg-primary text-primary-foreground border-primary" : "bg-background border-border text-muted-foreground hover:text-foreground"
-          )}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
+    <label className="flex items-center justify-between gap-3 min-h-[52px] text-sm">
+      <span>{title}</span>
+      <Switch checked={checked} onCheckedChange={onChange} aria-label={title} />
+    </label>
   );
 }
 
-function Row({ title, hint, children }) {
-  return (
-    <div className="flex items-center justify-between gap-3 py-1">
-      <div className="min-w-0">
-        <div className="text-sm font-medium">{title}</div>
-        {hint && <div className="text-[11px] text-muted-foreground">{hint}</div>}
-      </div>
-      <div className="flex-shrink-0">{children}</div>
-    </div>
-  );
-}
-
-function Stepper({ value, min, max, onChange, label }) {
-  const btn = "w-11 h-11 rounded-lg bg-muted text-lg font-semibold hover:bg-accent disabled:opacity-40";
-  return (
-    <div className="flex items-center gap-1">
-      <button type="button" aria-label={`Decrease ${label}`} className={btn} disabled={value <= min} onClick={() => onChange(value - 1)}>−</button>
-      <span className="w-8 text-center font-bold">{value}</span>
-      <button type="button" aria-label={`Increase ${label}`} className={btn} disabled={value >= max} onClick={() => onChange(value + 1)}>+</button>
-    </div>
-  );
-}
-
-export default function SettingsPanel({ settings, onChange, isPro, running, onRun }) {
+export default function SettingsPanel({ settings, onChange, marketRange = null, running, onRun }) {
   const set = (patch) => onChange({ ...settings, ...patch });
-  const [lockedNote, setLockedNote] = React.useState(false);
-  const handleLocked = (feature) => {
-    trackUsage("auto_backtest_locked_click", { feature });
-    setLockedNote(true);
-  };
-  const m5 = settings.entryTf === "m5";
-  const months = isPro ? [1, 3, 6, 12] : [];
-  const periodOptions = months.map((m) => ({ value: m, label: m === 12 ? "12 mo" : `${m} mo`, disabled: m5 && m > 6 }));
+  const [more, setMore] = useState(false);
+  const { number, oneSecond } = parseMarket(settings.symbol);
+  const firstDate = marketRange ? toDateInput(marketRange.from) : HISTORY_START;
+  const today = toDateInput(Date.now() / 1000);
+  const structure = settings.targetMode === "structure";
 
   return (
-    <div className="space-y-4">
-      <div className="bg-card border border-border/60 rounded-2xl p-5 space-y-4">
-        <h2 className="font-bold">Market</h2>
-        <div>
-          <label className={labelCls} htmlFor="ab-symbol">Symbol</label>
-          <select id="ab-symbol" className={inputCls} value={settings.symbol} onChange={(e) => set({ symbol: e.target.value, spread: String(defaultSpreadFor(e.target.value)) })}>
-            {AUTO_BACKTEST_SYMBOLS.map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
+    <div className="space-y-3">
+      <section className={card}>
+        <h2 className="font-bold">1. Choose a market</h2>
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
+          {[[false, "Standard"], [true, "1-second (1s)"]].map(([value, label]) => (
+            <button key={label} type="button" aria-pressed={oneSecond === value} onClick={() => set({ symbol: marketName(number, value) })}
+              className={cn("h-11 rounded-lg text-sm font-semibold", oneSecond === value ? "bg-card shadow-sm text-foreground" : "text-muted-foreground")}>
+              {label}
+            </button>
+          ))}
         </div>
-        <div>
-          <span className={labelCls}>Period</span>
-          {isPro ? (
-            <Chips options={periodOptions} value={settings.months} onChange={(v) => set({ months: v })} />
-          ) : (
-            <div className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 px-3 py-2 text-sm">
-              <span>Latest ~6 weeks (free plan)</span>
-              <Link to="/pricing" onClick={() => trackUsage("auto_backtest_locked_click", { feature: "period" })} className="flex items-center gap-1 text-warning text-xs font-semibold"><Crown className="w-3.5 h-3.5" /> Longer history</Link>
-            </div>
-          )}
+        <div className="grid grid-cols-3 gap-2">
+          {MARKET_NUMBERS.map((n) => (
+            <button key={n} type="button" aria-pressed={number === n} aria-label={marketName(n, oneSecond)} onClick={() => set({ symbol: marketName(n, oneSecond) })} className={choice(number === n)}>
+              V{n}
+            </button>
+          ))}
         </div>
-        <div>
-          <span className={labelCls}>Timeframe</span>
-          <div className="rounded-lg bg-muted/50 px-3 py-2 text-sm">H1 (zones and breaks of structure)</div>
-        </div>
-      </div>
+        <p className="text-xs text-muted-foreground">Selected: {settings.symbol}</p>
+      </section>
 
-      <div className="bg-card border border-border/60 rounded-2xl p-5 space-y-3">
-        <h2 className="font-bold">Your rules</h2>
-        <Row title="Swing size" hint="Candles each side to confirm a swing high or low">
-          <Stepper value={settings.swingLen} min={2} max={8} label="swing size" onChange={(v) => set({ swingLen: v })} />
-        </Row>
-        <div className="pt-1">
-          <span className={labelCls}>Take profit</span>
-          <Chips value={settings.targetMode} onChange={(v) => set({ targetMode: v })} options={[{ value: "fixed", label: "Fixed reward" }, { value: "structure", label: "Previous high / low" }]} />
-          {settings.targetMode === "fixed" && (
-            <div className="mt-2">
-              <Chips value={settings.targetR} onChange={(v) => set({ targetR: v })} options={[2, 3, 4, 5].map((r) => ({ value: r, label: `1:${r}` }))} />
-            </div>
-          )}
+      <section className={card}>
+        <h2 className="font-bold">2. Choose your dates</h2>
+        <div className="grid grid-cols-2 gap-2">
+          <label className="text-xs font-semibold text-muted-foreground min-w-0">
+            From
+            <input type="date" min={firstDate} max={today} value={settings.from} onChange={(e) => set({ from: e.target.value })} className={cn(inputCls, "mt-1")} />
+          </label>
+          <label className="text-xs font-semibold text-muted-foreground min-w-0">
+            To
+            <input type="date" min={firstDate} max={today} value={settings.to} onChange={(e) => set({ to: e.target.value })} className={cn(inputCls, "mt-1")} />
+          </label>
         </div>
-        <div>
-          <label className={labelCls} htmlFor="ab-buffer">Entry and stop-loss buffer</label>
-          <select id="ab-buffer" className={inputCls} value={settings.bufferRatio} onChange={(e) => set({ bufferRatio: Number(e.target.value) })}>
-            {[0, 0.05, 0.1, 0.2, 0.3].map((b) => <option key={b} value={b}>{Math.round(b * 100)}% of the zone candle</option>)}
-          </select>
+        <div className="flex flex-wrap gap-2">
+          {PRESETS.map((p) => (
+            <button key={p.id} type="button" onClick={() => set(presetRange(p, Date.now() / 1000, firstDate))}
+              className="min-h-[44px] px-3.5 rounded-full border border-border bg-background text-xs font-semibold hover:border-primary/50">
+              {p.label}
+            </button>
+          ))}
         </div>
-        <Row title="A break needs a candle close" hint="Off: a wick through the level is enough">
-          <Switch checked={settings.breakByClose} onCheckedChange={(v) => set({ breakByClose: v })} />
-        </Row>
-        <Row title="Only trade with the trend" hint="A buy needs a higher low behind it, a sell a lower high">
-          <Switch checked={settings.requireTrend} onCheckedChange={(v) => set({ requireTrend: v })} />
-        </Row>
-        <Row title="Skip very wide zones" hint="Ignore zones bigger than about 1.8 ATR">
-          <Switch checked={settings.skipWide} onCheckedChange={(v) => set({ skipWide: v })} />
-        </Row>
-      </div>
+        <p className="text-xs text-muted-foreground">
+          {marketRange ? `History for ${settings.symbol} starts ${fmtDay(marketRange.from)}.` : "History goes back to 2015 for most markets."} Longer periods take longer to load.
+        </p>
+      </section>
 
-      <div className="bg-card border border-border/60 rounded-2xl p-5 space-y-3">
-        <h2 className="font-bold">Entry</h2>
-        <div>
-          <Chips
-            value={settings.entryTf} onChange={(v) => set({ entryTf: v, months: v === "m5" && settings.months > 6 ? 6 : settings.months })}
-            options={[{ value: "h1", label: "H1 entry" }, { value: "m5", label: "M5 entry (Pro)", locked: !isPro }]}
-            onLocked={() => handleLocked("m5_entry")}
-          />
-          {lockedNote && !isPro && (
-            <p className="text-xs text-warning mt-1.5">
-              M5 entry is a Pro feature. <Link to="/pricing" className="underline font-semibold">See plans</Link>
-            </p>
-          )}
-          <p className="text-[11px] text-muted-foreground mt-1.5">
-            M5 entry finds the zone on H1, then enters on the M5 candle at the bottom of the impulse. Tighter stops, more reward per trade, more losing streaks. Limited to 6 months.
-          </p>
+      <section className={card}>
+        <h2 className="font-bold">3. How big a win to aim for?</h2>
+        <div className="grid grid-cols-4 gap-2">
+          {[2, 3, 4, 5].map((r) => (
+            <button key={r} type="button" aria-pressed={!structure && settings.targetR === r} onClick={() => set({ targetMode: "fixed", targetR: r })} className={choice(!structure && settings.targetR === r)}>
+              {r}×
+            </button>
+          ))}
         </div>
-        <div>
-          <label className={labelCls} htmlFor="ab-spread">Typical spread (price units)</label>
-          <input id="ab-spread" type="number" min="0" step="any" className={cn(inputCls, "font-mono")} value={settings.spread} onChange={(e) => set({ spread: e.target.value })} />
-          <p className="text-[11px] text-muted-foreground mt-1">Used for M5 entries, where tight stops make spread matter. Check your broker.</p>
-        </div>
-      </div>
+        <button type="button" aria-pressed={structure} onClick={() => set({ targetMode: "structure" })} className={cn(choice(structure), "w-full text-sm")}>
+          Recent high / low
+        </button>
+        <p className="text-xs text-muted-foreground">
+          {structure ? "Buys take profit at the recent high, sells at the recent low. The size of each win varies." : `If you risk $10, a win makes $${settings.targetR * 10}.`}
+        </p>
+      </section>
 
-      <button
-        type="button" onClick={onRun} disabled={running}
-        className="w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold text-sm hover:bg-primary/90 transition-colors disabled:opacity-60"
-      >
-        {running ? "Running…" : "Run backtest"}
+      <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className="w-full min-h-[52px] rounded-2xl bg-card border border-border/60 px-4 flex items-center justify-between text-sm font-semibold">
+        <span>More settings (optional)</span>
+        <span aria-hidden="true">{more ? "−" : "+"}</span>
+      </button>
+
+      {more && (
+        <section className="bg-card border border-border/60 rounded-2xl px-4 py-2 divide-y divide-border/60">
+          <Toggle title="Only trade in the direction of the trend" checked={settings.requireTrend} onChange={(v) => set({ requireTrend: v })} />
+          <Toggle title="A candle must close past the level" checked={settings.breakByClose} onChange={(v) => set({ breakByClose: v })} />
+          <Toggle title="Skip very large zones" checked={settings.skipWide} onChange={(v) => set({ skipWide: v })} />
+          <Toggle title="More precise entry (5-minute chart, up to 6 months)" checked={settings.entryTf === "m5"} onChange={(v) => set({ entryTf: v ? "m5" : "h1" })} />
+          <label className="flex items-center justify-between gap-3 min-h-[56px] text-sm">
+            <span>Size of turning points<span className="block text-xs text-muted-foreground">Candles on each side</span></span>
+            <select value={settings.swingLen} onChange={(e) => set({ swingLen: Number(e.target.value) })} className={cn(inputCls, "w-24")}>
+              {[2, 3, 4, 5, 6, 7, 8].map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
+          <label className="flex items-center justify-between gap-3 min-h-[56px] text-sm">
+            <span>Extra room around the zone<span className="block text-xs text-muted-foreground">For entry and stop loss</span></span>
+            <select value={settings.bufferRatio} onChange={(e) => set({ bufferRatio: Number(e.target.value) })} className={cn(inputCls, "w-24")}>
+              {[0, 0.05, 0.1, 0.2, 0.3].map((b) => <option key={b} value={b}>{Math.round(b * 100)}%</option>)}
+            </select>
+          </label>
+        </section>
+      )}
+
+      <button type="button" onClick={onRun} disabled={running} className="w-full h-14 rounded-2xl bg-primary text-primary-foreground font-bold text-base hover:bg-primary/90 disabled:opacity-60">
+        {running ? "Running…" : "Run test"}
       </button>
     </div>
   );

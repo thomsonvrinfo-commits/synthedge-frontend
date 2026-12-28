@@ -29,6 +29,14 @@ export default function BrokerTradeDetail({ trade, open, onClose }) {
     }
   };
 
+  const dash = (v) => (v === null || v === undefined || v === "" ? "—" : v);
+  const QUALITY_TEXT = {
+    verified: "Verified from broker data",
+    partial: "Real P&L and times from the broker — entry/exit prices still loading",
+    imported: "Imported from your MT5 statement",
+    legacy: "Saved by an older sync — being re-checked against the broker",
+  };
+
   const Row = ({ label, value }) => (
     <div className="flex justify-between py-1.5 border-b border-border/40">
       <span className="text-xs text-muted-foreground">{label}</span>
@@ -51,9 +59,19 @@ export default function BrokerTradeDetail({ trade, open, onClose }) {
 
         <div>
           <Row label="Side" value={trade.side.toUpperCase()} />
-          <Row label="Volume" value={trade.volume} />
-          <Row label="Entry" value={trade.entry_price} />
-          <Row label="Exit" value={trade.exit_price} />
+          {trade.broker === "deriv" ? (
+            <>
+              <Row label="Contract" value={dash(trade.contract_type)} />
+              <Row label="Stake" value={trade.stake != null ? Number(trade.stake).toFixed(2) + " " + (trade.currency || "USD") : "—"} />
+            </>
+          ) : (
+            <Row label="Volume" value={dash(trade.volume)} />
+          )}
+          <Row label="Entry" value={dash(trade.entry_price)} />
+          <Row label="Exit" value={dash(trade.exit_price)} />
+          {(trade.stop_loss != null || trade.take_profit != null) && (
+            <Row label="SL / TP" value={dash(trade.stop_loss) + " / " + dash(trade.take_profit)} />
+          )}
           <Row label="Opened" value={trade.opened_at ? new Date(trade.opened_at).toLocaleString() : "—"} />
           <Row label="Closed" value={trade.closed_at ? new Date(trade.closed_at).toLocaleString() : "—"} />
           <Row label="Duration" value={trade.duration_seconds != null ? Math.round(trade.duration_seconds) + "s" : "—"} />
@@ -62,6 +80,9 @@ export default function BrokerTradeDetail({ trade, open, onClose }) {
           <Row label="Result" value={trade.result.toUpperCase()} />
           {trade.r_multiple != null && <Row label="R Multiple" value={trade.r_multiple} />}
         </div>
+        {trade.data_quality && (
+          <p className="text-[11px] text-muted-foreground">{QUALITY_TEXT[trade.data_quality] || ""}</p>
+        )}
 
         <div className="space-y-2">
           <label className="text-xs font-semibold text-muted-foreground">Emotion Tag</label>

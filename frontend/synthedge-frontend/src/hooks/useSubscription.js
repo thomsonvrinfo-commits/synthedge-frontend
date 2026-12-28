@@ -29,7 +29,7 @@ import { useMemo } from "react";
 const PUBLIC_PATHS = /^\/(login|register|forgot-password|reset-password)/;
 
 export function useSubscription() {
-  const { data: me } = useQuery({
+  const { data: me, isError: meFailed } = useQuery({
     queryKey: ["currentUser"],
     queryFn: fetchCurrentUser,
     staleTime: 5 * 60 * 1000,
@@ -42,7 +42,7 @@ export function useSubscription() {
     window.location.pathname.includes("/checkout/paynow") &&
     new URLSearchParams(window.location.search).get("status") === "success";
 
-  const { data: subscription, isLoading } = useQuery({
+  const { data: subscription, isLoading, isError: subscriptionFailed, refetch } = useQuery({
     queryKey: ["subscription", me?.id],
     queryFn: getSubscription,
     enabled: !!me?.id,
@@ -86,5 +86,5 @@ export function useSubscription() {
     };
   }, [subscription, me]);
 
-  return { ...result, isLoading };
+  return { ...result, isLoading, isError: meFailed || subscriptionFailed, refetch };
 }

@@ -27,7 +27,7 @@
 //   POST   /broker/disconnect                     integration, and this
 //   GET    /broker/trades                         Worker's scheduled() export
 //   PATCH  /broker/trades/:id                     below for the cron trigger
-//   POST   /broker/sync         (self, all own connections)
+//   POST   /broker/sync         (self, all own connections; { force? })
 //   POST   /broker/sync-all     (admin-only, every connected account)
 //   GET    /ai/conversations                   (Phase 4 foundation — AI Trading
 //   POST   /ai/conversations                     Coach. See src/ai/* for the
@@ -71,7 +71,7 @@ import {
   postSyncAll,
   resolveSyncDeps,
 } from "./handlers/broker";
-import { syncAllConnections } from "./broker/sync";
+import { runDailyBrokerJob } from "./broker/sync";
 import { configureDerivAppId } from "./broker/derivClient";
 import {
   listConversationsHandler,
@@ -195,7 +195,7 @@ async function router(request: Request, env: Env, ctx?: ExecutionContext): Promi
     if (!id) return jsonError("Broker trade id is required", 400);
     return updateBrokerTrade(request, env, user, id);
   }
-  if (path === "/broker/sync" && method === "POST") return postSync(env, user);
+  if (path === "/broker/sync" && method === "POST") return postSync(request, env, user);
   if (path === "/broker/sync-all" && method === "POST") return postSyncAll(env, user);
 
   // -- /ai ----------------------------------------------------------------
@@ -225,20 +225,17 @@ export default {
     }
   },
 
-  // Cloudflare Cron Trigger (see wrangler.toml [triggers]). Runs the exact
-  // same syncAllConnections() used by POST /broker/sync-all — cron is just
-  // an unattended caller, not a separate code path. NOTE: this cannot be
-  // exercised end-to-end in this sandbox (no scheduled-event runner, and
-  // ws.derivws.com / api.metaapi.cloud are outside the network allowlist);
-  // syncAllConnections()'s own logic is covered by integration tests using
-  // fake Deriv/MetaAPI clients — verify actual cron firing + live sync
-  // after deploying with real BROKER_ENC_KEY / METAAPI_TOKEN secrets.
+  // Cloudflare Cron Trigger (see wrangler.toml [triggers]). Fires hourly but does
+  // the daily broker work: each run picks the (few) connections not synced in the
+  // last ~20h and syncs them.
+  // Users who open the app are synced by the app itself, so they are never "due".
+  // A small per-run budget keeps each run inside the free-plan subrequest limit.
   async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
     configureDerivAppId(env.DERIV_APP_ID);
     ctx.waitUntil(
-      syncAllConnections(env, resolveSyncDeps(env)).then((results) => {
+      runDailyBrokerJob(env, resolveSyncDeps(env)).then((results) => {
         const errors = results.filter((r) => r.error).length;
-        console.log(`[entities] scheduled broker sync: processed=${results.length} errors=${errors}`);
+        console.log(`[entities] scheduled broker job: synced=${results.length} errors=${errors}`);
       })
     );
   },

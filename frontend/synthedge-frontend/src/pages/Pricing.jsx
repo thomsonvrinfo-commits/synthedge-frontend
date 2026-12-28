@@ -24,11 +24,13 @@ const FREE_FEATURES_LOCKED = [
   "Unlimited Replay",
   "Export Features",
   "Unlimited BACKTEST",
+  "Auto-Backtest",
 ];
 
 const PRO_FEATURES = [
   "Unlimited LIVE trades",
   "Unlimited BACKTEST trades",
+  "Auto-Backtest (18 markets, history from 2015)",
   "Unlimited Replay",
   "Unlimited candles",
   "AI Intelligence & Coach",

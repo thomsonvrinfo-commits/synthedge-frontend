@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { monthChunks, dedupeSort, trimTo } from "./loadCandles";
+import { monthChunks, dedupeSort, trimTo, findMissingMonths } from "./loadCandles";
 
 const utc = (y, m, d, h = 0) => Date.UTC(y, m, d, h) / 1000;
 
@@ -24,5 +24,13 @@ describe("dedupeSort / trimTo", () => {
     const rows = [{ time: 3 }, { time: 1 }, { time: 3 }, { time: 2 }];
     expect(dedupeSort(rows).map((r) => r.time)).toEqual([1, 2, 3]);
     expect(trimTo(dedupeSort(rows), 2).map((r) => r.time)).toEqual([1, 2]);
+  });
+});
+
+describe("findMissingMonths", () => {
+  it("reports gaps inside the history, not months before it starts", () => {
+    const chunks = monthChunks(utc(2015, 0, 1), utc(2015, 4, 20));
+    const candles = [{ time: utc(2015, 1, 3) }, { time: utc(2015, 3, 3) }];
+    expect(findMissingMonths(chunks, candles)).toEqual([utc(2015, 2, 1)]);
   });
 });

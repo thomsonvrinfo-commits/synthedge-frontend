@@ -33,6 +33,7 @@ const PaynowCheckout = lazy(() => import('@/pages/PaynowCheckout'));
 const Performance = lazy(() => import('@/pages/Performance'));
 const Pricing = lazy(() => import('@/pages/Pricing'));
 import AppLayout from '@/components/layout/AppLayout';
+import { useBrokerAutoSync } from '@/hooks/useBrokerAutoSync';
 
 
 const AuthenticatedApp = () => {
@@ -40,6 +41,9 @@ const AuthenticatedApp = () => {
   // isAuthenticated and user come from AuthContext — do NOT call the auth API independently
   const [onboardingDone, setOnboardingDone] = useState(null); // null=loading, true/false
   const trialInitFired = useRef(false);
+
+  // Sync connected brokers when the app opens / is returned to (server throttles + does a daily job).
+  useBrokerAutoSync(isAuthenticated && user ? user.id : null);
 
   // Fires once per mount, the moment we learn this user has no TraderProfile
   // yet — i.e. a brand-new signup, whether via email/OTP or Google (both

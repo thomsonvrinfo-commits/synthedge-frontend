@@ -212,6 +212,57 @@ function aggregateCandles(
   );
 }
 
+/*
+ * First and last stored month for one instrument, so the app can show how far back each market goes.
+ * Dates only (no candle data), so any signed-in user may ask.
+ */
+async function handleRange(
+  request: Request,
+  env: Env,
+  url: URL
+): Promise<Response> {
+  const token = extractBearerToken(request);
+  if (!token) return corsError("Unauthorized", 401);
+  try {
+    const verified = await verifyAccessToken(token, env.JWT_SECRET);
+    if (!verified.valid || !verified.payload) return corsError("Unauthorized", 401);
+  } catch {
+    return corsError("Unauthorized", 401);
+  }
+
+  const symbol = url.searchParams.get("symbol");
+  if (!symbol || !ALLOWED_SYMBOLS.has(symbol)) {
+    return json({ error: "Invalid symbol", symbol }, 400);
+  }
+
+  const bucket = env.BUCKET;
+  if (!bucket) return corsError("R2 BUCKET binding is missing", 500);
+
+  const prefix = `${FOLDER_MAP[symbol]}/`;
+  const months: string[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await bucket.list({ prefix, cursor });
+    for (const object of page.objects) {
+      const match = object.key.slice(prefix.length).match(/^(\d{4}-\d{2})\.parquet$/);
+      if (match?.[1]) months.push(match[1]);
+    }
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
+
+  if (!months.length) return json({ symbol, from: null, to: null });
+
+  months.sort();
+  // (typed as [number, number]: the strict compiler settings do not allow indexing a plain array)
+  const [firstYear, firstMonth] = months[0]!.split("-").map(Number) as [number, number];
+  const [lastYear, lastMonth] = months[months.length - 1]!.split("-").map(Number) as [number, number];
+  return json({
+    symbol,
+    from: Date.UTC(firstYear, firstMonth - 1, 1) / 1000,
+    to: Date.UTC(lastYear, lastMonth, 1) / 1000 - 1,
+  });
+}
+
 async function handleCandles(
   request: Request,
   env: Env,
@@ -547,11 +598,12 @@ export default {
     }
 
     /*
-     * Only /candles is exposed.
+     * Only /candles and /range are exposed.
      */
 
     if (
-      url.pathname !== "/candles"
+      url.pathname !== "/candles" &&
+      url.pathname !== "/range"
     ) {
       return corsError(
         `Not found: ${url.pathname}`,
@@ -579,6 +631,9 @@ export default {
      */
 
     try {
+      if (url.pathname === "/range") {
+        return await handleRange(request, env, url);
+      }
       return await handleCandles(
         request,
         env,
