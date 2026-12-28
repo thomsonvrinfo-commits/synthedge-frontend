@@ -1,0 +1,49 @@
+name: Apply patch (manual)
+
+# 1) On GitHub (phone browser, "Desktop site"), upload ONE file named patch.zip to the ROOT of the branch
+#    (Add file -> Upload files). If a patch.zip is already there, uploading replaces it.
+# 2) Press "Run workflow" on that same branch.
+# It unpacks the zip over the repo (only allowed folders), commits the result, and removes the zip.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack patch.zip and commit
+        run: |
+          set -euo pipefail
+          ZIP=patch.zip
+          if [ ! -f "$ZIP" ]; then echo "No patch.zip at the root of this branch. Upload it first."; exit 1; fi
+
+          unzip -Z1 "$ZIP" > /tmp/entries.txt
+
+          # Guard against applying an OLD patch by mistake: the current patch always contains these two files.
+          for must in db/migrations/0010_journal_broker_link.sql frontend/synthedge-frontend/src/lib/autoBacktest/setups.js; do
+            grep -qx "$must" /tmp/entries.txt || { echo "This is not the current combined patch (missing $must). Upload the newest patch.zip."; exit 1; }
+          done
+
+          # Safety: every path in the zip must be inside an allowed folder and must not climb out of it.
+          while IFS= read -r e; do
+            case "$e" in
+              /*|*..*) echo "Refusing unsafe path: $e"; exit 1 ;;
+              workers/entities/*|workers/candles-worker/*|db/migrations/*|frontend/synthedge-frontend/src/*) ;;
+              *) echo "Refusing path outside allowed folders: $e"; exit 1 ;;
+            esac
+          done < /tmp/entries.txt
+
+          unzip -o "$ZIP" -d .
+          rm -f "$ZIP"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
+          git commit -m "Apply combined patch (broker sync, automatic journal, best-setups)"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+          echo "Files applied:"; cat /tmp/entries.txt
