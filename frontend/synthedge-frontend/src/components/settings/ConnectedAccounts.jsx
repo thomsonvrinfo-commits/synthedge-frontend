@@ -46,11 +46,14 @@ export default function ConnectedAccounts() {
   const [err, setErr] = useState(null);
   const [note, setNote] = useState(null);
 
-  const { data: connections = [] } = useQuery({
+  const { data: allConnections = [] } = useQuery({
     queryKey: ["brokerConnections", user?.id],
     queryFn: () => listConnections(),
     enabled: !!user?.id,
   });
+
+  // Disconnecting wipes the stored token; the account simply stops being listed.
+  const connections = allConnections.filter((c) => c.status !== "disconnected");
 
   const reload = () => {
     queryClient.invalidateQueries({ queryKey: ["brokerConnections"] });
@@ -215,9 +218,10 @@ export default function ConnectedAccounts() {
       {showDeriv && (
         <div className="space-y-2 p-4 bg-card border border-border/60 rounded-xl">
           <p className="text-xs text-muted-foreground">
-            In your Deriv account create a <b>Personal Access Token</b> and paste it here. Deriv requires the
-            Trade scope to read trade history — SynthEdge only reads your closed trades and never places trades.
-            The token is encrypted at rest and never sent back to your browser.
+            Create a <b>Personal Access Token</b> at <b>developers.deriv.com → Dashboard → API tokens</b> (not the
+            API-token page inside the Deriv trading site) and paste it here. Deriv requires the Trade scope to read
+            trade history — SynthEdge only reads your closed trades and never places trades. The token is encrypted
+            at rest and never sent back to your browser.
           </p>
           <input type="password" value={derivToken} onChange={e => setDerivToken(e.target.value)}
             placeholder="Deriv Personal Access Token" className={inputCls} autoComplete="off" />

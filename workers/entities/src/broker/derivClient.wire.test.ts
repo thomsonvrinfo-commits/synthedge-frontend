@@ -53,6 +53,7 @@ describe("liveDerivClient.listAccounts (REST wire behaviour)", () => {
     expect(err).toBeInstanceOf(DerivAuthError);
     expect(err.message).toContain("HTTP 401");
     expect(err.message).toContain("same Deriv app");
+    expect(err.message).toContain("developers.deriv.com");
   });
 
   it("a 5xx is a normal (retryable) error, not a permanent auth error", async () => {

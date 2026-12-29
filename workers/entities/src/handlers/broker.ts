@@ -47,7 +47,7 @@ export async function listConnections(env: Env, user: AuthedUser): Promise<Respo
     env.DB,
     `SELECT id, broker, account_id, account_type, status, last_synced_at, connected_at, display_name, server, last_error,
             consecutive_failures, next_retry_at
-     FROM broker_connections WHERE created_by_id = ? ORDER BY connected_at DESC LIMIT 50`,
+     FROM broker_connections WHERE created_by_id = ? AND status != 'disconnected' ORDER BY connected_at DESC LIMIT 50`,
     user.id
   );
   return Response.json(rows);

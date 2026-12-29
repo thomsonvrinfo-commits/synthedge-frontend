@@ -190,7 +190,7 @@ async function restJson(path: string, method: "GET" | "POST", token: string, ste
   }
   if (resp.status === 401) {
     throw new DerivAuthError(
-      `Deriv did not accept this token at ${where}. Check that it was copied completely, has not expired or been deleted, and was created for the same Deriv app.`
+      `Deriv did not accept this token at ${where}. Check that it was copied completely, has not expired or been deleted, and was created for the same Deriv app. Create it at developers.deriv.com → Dashboard → API tokens (a token from the API-token page inside the Deriv trading site is the older kind and is not accepted).`
     );
   }
   throw new Error(`Deriv API error at ${where}`);

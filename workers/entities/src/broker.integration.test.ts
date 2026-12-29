@@ -458,6 +458,32 @@ describe("POST /broker/sync and /broker/sync-all", () => {
     expect(conn?.next_retry_at).toBeNull();
   });
 
+  it("a disconnected account is no longer listed (its token was wiped), and reconnecting brings it back", async () => {
+    const broker = await import("./handlers/broker");
+    const userId = await insertUser(env);
+    const connId = await seedDerivConnection(userId);
+    const list = async () => (await (await broker.listConnections(env, { id: userId, role: "user" })).json()) as Array<{ id: string }>;
+    expect(await list()).toHaveLength(1);
+    const res = await broker.disconnectBroker(
+      new Request("http://x/broker/disconnect", { method: "POST", body: JSON.stringify({ connection_id: connId }) }),
+      env,
+      { id: userId, role: "user" }
+    );
+    expect(res.status).toBe(200);
+    expect(await list()).toHaveLength(0);
+    const row = await d1First<{ status: string; encrypted_token: string | null }>(env.DB, `SELECT status, encrypted_token FROM broker_connections WHERE id = ?`, connId);
+    expect(row).toMatchObject({ status: "disconnected", encrypted_token: null }); // token really is gone
+    // pasting a token again for the same account revives the same row
+    const again = await broker.connectDeriv(
+      new Request("http://x/broker/connect/deriv", { method: "POST", body: JSON.stringify({ api_token: "new-token" }) }),
+      env,
+      { id: userId, role: "user" },
+      { derivClient: fakeDerivClient({ listAccounts: async () => [{ account_id: "CR900001", is_virtual: false }] }) }
+    );
+    expect(again.status).toBe(200);
+    expect(await list()).toHaveLength(1);
+  });
+
   it("only syncs the caller's own connections via POST /broker/sync", async () => {
     const broker = await import("./handlers/broker");
     const userA = await insertUser(env);
